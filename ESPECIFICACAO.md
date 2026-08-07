@@ -65,6 +65,21 @@ callSovos/
 
 `config.py` valida na inicialização e loga (sem expor senha/token) o que está ausente. Ausência de qualquer variável Oracle **não impede** subir a aplicação — apenas desabilita a execução Oracle (fallback manual continua funcionando).
 
+### 3.1 Rede e proxy corporativo
+
+As chamadas HTTP externas da TaxWeb (OAuth2 e `/calctaxes`) seguem esta cadeia: `PROXY_URL`/`HTTPS_PROXY`/`HTTP_PROXY`, autodetecção do Windows (`urllib.request.getproxies()` e PAC), depois conexão direta. Oracle e o Uvicorn local não usam proxy.
+
+| Variável | Padrão | Uso |
+|---|---|---|
+| `PROXY_MODE` | `auto` | `auto` aplica a cadeia completa; `env` usa só variáveis explícitas; `off` força conexão direta. |
+| `PROXY_URL` | — | URL explícita do proxy HTTP. |
+| `PROXY_USER` / `PROXY_PASS` | — | Credenciais Basic opcionais, nunca expostas em logs ou UI. |
+| `NO_PROXY` | `localhost,127.0.0.1` | Hosts que sempre ignoram proxy; localhost é sempre preservado. |
+| `PROXY_CA_BUNDLE` | — | Caminho de CA PEM corporativa para inspeção TLS. |
+| `TLS_VERIFY` | `true` | `false` desliga a verificação TLS apenas para diagnóstico e gera alerta. |
+
+Para proxy NTLM/Kerberos com SSO, use o `px` como proxy local e aponte `PROXY_URL` para `http://127.0.0.1:3128`. HTTP 407 retorna orientação segura no aplicativo.
+
 ## 4. Banco de dados (SQLite)
 
 Migrações simples versionadas em `db.py` (tabela `schema_version`).

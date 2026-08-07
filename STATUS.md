@@ -13,6 +13,7 @@
 | 07 | Diff entre testes, calibração e polimento | Em calibração | 07/08/2026 |
 | 08 | Autenticação OAuth2 client_credentials | **Concluído** | 07/08/2026 |
 | 09 | Correção do dicionário de atributos de entrada | **Concluído** | 07/08/2026 |
+| 10 | Proxy corporativo, PAC e TLS | **Concluído** | 07/08/2026 |
 
 ## Observações do Bloco 01
 
@@ -78,3 +79,10 @@
 - A ressincronização inativa caminhos removidos sem apagar registros; mapeamentos De/Para que apontam para esses caminhos passam a gerar aviso no log.
 - A interface informa a contagem do schema e a data/hash da última sincronização.
 - Validados: ressincronização forçada com 1.068 atributos ativos, `ruff check .` e `python -m pytest -q` (26 testes aprovados, 1 integração pulada).
+
+## Observações do Bloco 10
+
+- Chamadas OAuth2 e `/calctaxes` passaram a resolver proxy por configuração explícita, configurações Windows/PAC ou conexão direta, sem afetar Oracle e Uvicorn local.
+- A aba Configuração exibe diagnóstico seguro de rede/proxy e oferece teste de conectividade à TaxWeb, com orientação específica para HTTP 407.
+- TLS corporativo aceita CA PEM e alerta quando `TLS_VERIFY=false` é usado apenas para diagnóstico.
+- Validados: `pypac` instalado, `ruff check .` e `python -m pytest -q` (30 testes aprovados, 1 integração pulada).

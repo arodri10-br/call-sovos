@@ -23,6 +23,7 @@ from app.servicos.payload_validation import validate_payload_types
 from app.servicos.testes import build_zip, get_file_path, get_test_detail, list_tests, send_and_record, update_test
 from app.config import ROOT_DIR
 from app.servicos.taxweb_auth import TaxWebAuthError, auth_service
+from app.servicos.proxy_config import diagnostico as proxy_diagnostico, testar_conectividade
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -72,7 +73,14 @@ async def status() -> dict[str, object]:
             "taxweb": bool(settings.taxweb_base_url and settings.taxweb_auth_configured),
             "autenticacao": auth_service.status(),
         },
+        "rede_proxy": proxy_diagnostico(),
     }
+
+
+@app.post("/api/rede/testar-conectividade")
+async def network_connectivity() -> dict[str, object]:
+    """Testa resolução DNS e acesso leve à TaxWeb via proxy configurado."""
+    return testar_conectividade()
 
 
 @app.get("/api/dicionario")

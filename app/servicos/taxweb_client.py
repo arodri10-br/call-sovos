@@ -9,6 +9,7 @@ import httpx
 
 from app.config import Settings, settings
 from app.servicos.taxweb_auth import TaxWebAuthError, TaxWebAuthService, auth_service
+from app.servicos.proxy_config import client_options, mensagem_407
 
 TIMEOUT_SECONDS = 60
 
@@ -35,8 +36,11 @@ def send_payload(
     started = perf_counter()
     try:
         token = token_service.obter_token()
-        with factory(timeout=TIMEOUT_SECONDS) as client:
+        with factory(timeout=TIMEOUT_SECONDS, **client_options(url, settings_value)) as client:
             response = client.post(url, json=payload, headers={"Authorization": f"Bearer {token}", "Accept": "application/json", "Content-Type": "application/json"})
+            if response.status_code == 407:
+                duration = round((perf_counter() - started) * 1000)
+                return {"http_status": 407, "duracao_ms": duration, "body": {"erro": "proxy_autenticacao", "detalhe": mensagem_407()}}
             if response.status_code == 401:
                 token_service.invalidate()
                 token = token_service.obter_token(force=True)

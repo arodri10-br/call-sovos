@@ -12,8 +12,10 @@ function renderStatus(data) {
     `<div class="status-item"><span>${name}</span><strong>${count} registro(s)</strong></div>`).join('');
   const dictionary = data.dicionario ? `<p class="muted">Spec sincronizado em ${data.dicionario.sincronizado_em} · ${data.dicionario.total_atributos} atributos · hash <code>${data.dicionario.hash_spec}</code></p>` : '<p class="muted">Spec ainda não sincronizado.</p>';
   const auth = data.servicos?.autenticacao || {};
+  const network = data.rede_proxy || {};
   const authText = auth.override_manual ? 'Override manual ativo' : auth.cache_valido ? `Cache válido até ${auth.expira_em}` : auth.configurado ? 'OAuth configurado; token será obtido no envio' : 'OAuth não configurado';
   document.querySelector('#config-status').innerHTML = `<p>Versão ${data.versao_app} · Banco: <span class="${data.banco_ok ? 'ok' : 'no'}">${data.banco_ok ? 'OK' : 'indisponível'}</span></p>${dictionary}<h3>Autenticação TaxWeb</h3><p class="${auth.configurado ? 'ok' : 'no'}">${authText}</p><h3>Variáveis</h3><div class="status-grid">${variables}</div><h3>Banco</h3><div class="status-grid">${counts || '<div class="status-item">Sem tabelas disponíveis</div>'}</div>`;
+  document.querySelector('#config-status').insertAdjacentHTML('beforeend', `<h3>Rede/Proxy</h3><div class="status-grid"><div class="status-item"><span>Modo</span><strong>${network.modo || 'auto'}</strong></div><div class="status-item"><span>Mecanismo</span><strong>${network.mecanismo || 'direto'}</strong></div><div class="status-item"><span>Proxy efetivo</span><strong>${network.proxy_efetivo || 'Conexão direta'}</strong></div><div class="status-item"><span>PAC</span><strong>${network.pac ? 'Detectado' : 'Não usado'}</strong></div><div class="status-item"><span>TLS</span><strong class="${network.tls_verify === false ? 'no' : 'ok'}">${network.tls_verify === false ? 'Verificação desativada' : 'Verificação ativa'}${network.ca_bundle ? ' · CA corporativa' : ''}</strong></div></div>`);
   const enabled = Boolean(data.servicos?.taxweb);
   const services = data.servicos || {};
   document.querySelector('#service-status').innerHTML = `<span class="service-state ${services.oracle ? 'ok' : 'no'}">Oracle</span><span class="service-state ${services.taxweb ? 'ok' : 'no'}">TaxWeb</span><span class="service-state ${auth.cache_valido || auth.override_manual ? 'ok' : 'no'}">OAuth</span>`;
@@ -60,6 +62,8 @@ document.querySelector('#dictionary-sync').addEventListener('click', async () =>
   await loadStatus();
 });
 document.querySelector('#refresh-token').addEventListener('click', async () => { const response = await fetch('/api/taxweb/token/renovar', { method: 'POST' }); const data = await response.json(); if (response.ok) { window.showToast?.('Token renovado.'); loadStatus(); } else window.showToast?.(`${data.erro}: ${data.detalhe}`); });
+document.querySelector('#refresh-token').insertAdjacentHTML('afterend', '<button id="test-connectivity" class="action-button" type="button">Testar conectividade</button>');
+document.querySelector('#test-connectivity').addEventListener('click', async () => { const response = await fetch('/api/rede/testar-conectividade', { method: 'POST' }); const data = await response.json(); window.showToast?.(data.ok ? `Conectividade OK · ${data.detalhe} · ${data.duracao_ms} ms` : data.detalhe); });
 
 loadDictionary();
 loadStatus();

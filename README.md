@@ -49,6 +49,12 @@ Abra **http://localhost:8000** no Chrome.
 | `MAX_NOTAS` | `10` | Limite de notas fiscais por execução de query. |
 | `PORTA` | `8000` | Porta do servidor local. |
 | `ARQUIVOS_DIR` | `./arquivos` | Pasta onde payloads/responses são gravados. |
+| `PROXY_MODE` | `auto` | `auto` detecta proxy Windows/PAC; `env` usa só configuração explícita; `off` força conexão direta. |
+| `PROXY_URL` | `http://proxy.empresa.com:8080` | Proxy explícito; também aceita `HTTPS_PROXY`/`HTTP_PROXY`. |
+| `PROXY_USER` / `PROXY_PASS` | — | Credenciais Basic opcionais; nunca são exibidas. |
+| `NO_PROXY` | `localhost,127.0.0.1` | Hosts que não passam pelo proxy. |
+| `PROXY_CA_BUNDLE` | `C:\certificados\ca.pem` | CA corporativa para inspeção TLS. |
+| `TLS_VERIFY` | `true` | Use `false` apenas para diagnóstico de TLS. |
 
 ⚠️ **Nunca versione** `.env`, `callsovos.db` nem a pasta `arquivos/` — o `.gitignore` já cuida disso.
 
@@ -59,7 +65,7 @@ Abra **http://localhost:8000** no Chrome.
 3. **Payload manual** — cole/edite um JSON e envie direto, sem Oracle (fallback).
 4. **Histórico** — grid de todos os testes com filtro persistido; clique abre o modal com abas Resumo · Request · Response · Dados brutos, botões **Copiar** e **Download** em cada aba, classificação sucesso/erro (automática, com override manual), observações e reexecução. Selecione exatamente dois testes para comparar os responses campo a campo, ou vários para baixar em ZIP.
 5. **De/Para** — mantenha o mapeamento alias↔schema (export/import JSON).
-6. **Configuração** — status das variáveis, ping no Oracle e sincronização do dicionário OpenAPI.
+6. **Configuração** — status das variáveis, ping no Oracle, sincronização do dicionário OpenAPI, diagnóstico de rede/proxy e teste de conectividade TaxWeb.
 
 ## Estrutura do projeto
 
@@ -100,6 +106,8 @@ python -m pytest -m integracao   # exigem Oracle/TaxWeb reais (pulados por padr�
 
 - **Erro de conexão Oracle**: confira VPN, usuário, senha, host, porta e nome do serviço Oracle.
 - **HTTP 401 da TaxWeb**: confira `TAXREFORM_CLIENT_ID` e `TAXREFORM_CLIENT_SECRET`. O aplicativo renova o token automaticamente e tenta o envio uma vez mais.
+- **HTTP 407 do proxy**: configure `PROXY_USER` e `PROXY_PASS` se o proxy aceitar Basic. Para SSO Windows (NTLM/Kerberos), baixe o executável [px](https://github.com/genotrance/px/releases), execute `px --save` e configure `PROXY_URL=http://127.0.0.1:3128`. O px pode ser instalado como serviço opcional conforme a documentação do projeto.
+- **Erro de certificado/TLS**: prefira informar `PROXY_CA_BUNDLE=C:\caminho\ca-corporativa.pem`. Use `TLS_VERIFY=false` somente para diagnosticar a causa e volte a `true` em seguida.
 - **"Oracle não configurado"**: alguma variável `ORACLE_*` está ausente no `.env`; use a aba Payload manual enquanto isso.
 - **Alias amarelo no validador**: o nome não existe no schema DocFiscal — aceite uma sugestão (grava no De/Para) ou corrija a query.
 - **Envio desabilitado**: configure `TAXREFORM_CLIENT_ID` e `TAXREFORM_CLIENT_SECRET` (ou o override `TAXREFORM_TOKEN`), além de `TAXWEB_BASE_URL`; o indicador no topo mostra Oracle, TaxWeb e OAuth.

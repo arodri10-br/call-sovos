@@ -11,6 +11,7 @@ from typing import Any, Callable
 import httpx
 
 from app.config import Settings, settings
+from app.servicos.proxy_config import client_options, mensagem_407
 
 LOGGER = logging.getLogger(__name__)
 DEFAULT_TTL_SECONDS = 1_800
@@ -62,12 +63,14 @@ class TaxWebAuthService:
             if not force and self._token and self._expires_at > self.clock():
                 return self._token
             try:
-                with self.client_factory(timeout=60) as client:
+                with self.client_factory(timeout=60, **client_options(self.settings.resolved_taxweb_token_url, self.settings)) as client:
                     response = client.post(
                         self.settings.resolved_taxweb_token_url,
                         data={"grant_type": "client_credentials", "client_id": self.settings.taxreform_client_id, "client_secret": self.settings.taxreform_client_secret},
                         headers={"Content-Type": "application/x-www-form-urlencoded", "Accept": "application/json"},
                     )
+                if response.status_code == 407:
+                    raise TaxWebAuthError(mensagem_407())
                 response.raise_for_status()
                 body: dict[str, Any] = response.json()
             except (httpx.HTTPError, ValueError) as error:
