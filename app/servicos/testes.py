@@ -50,15 +50,16 @@ def send_and_record(
     settings_value: Settings = settings,
     sender: Callable[[dict[str, Any], Settings], dict[str, Any]] = send_payload,
     raw_data: Any = None,
+    observation: str | None = None,
 ) -> dict[str, Any]:
     """Grava request/response, envia sequencialmente e registra o teste."""
     with get_connection() as connection:
         cursor = connection.execute(
             """
-            INSERT INTO testes(criado_em, origem, sql_versao_id, chave_nf, resumo, payload_arquivo)
-            VALUES (?, ?, ?, ?, ?, ?)
+            INSERT INTO testes(criado_em, origem, sql_versao_id, chave_nf, resumo, payload_arquivo, observacao)
+            VALUES (?, ?, ?, ?, ?, ?, ?)
             """,
-            (utc_now(), origin, sql_version_id, nf_key, json.dumps(build_summary(payload), ensure_ascii=False), "pendente"),
+            (utc_now(), origin, sql_version_id, nf_key, json.dumps(build_summary(payload), ensure_ascii=False), "pendente", observation),
         )
         test_id = int(cursor.lastrowid)
         payload_name = f"payload_{test_id}.json"

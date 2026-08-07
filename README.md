@@ -14,7 +14,7 @@ Pipeline completo: **SQL (JDE/Oracle) → payload DocFiscal → API TaxWeb → h
 ## Instalação (Windows / PowerShell)
 
 ```powershell
-cd C:\projetos\web\callSovos
+cd C:\projetos\Cargill\Sovos\CallSovos
 
 # 1. Ambiente virtual
 python -m venv .venv
@@ -54,7 +54,7 @@ Abra **http://localhost:8000** no Chrome.
 1. **SQL** — edite a query com destaque de sintaxe, salve versões nomeadas e compare (diff). O validador confere cada alias `"docfiscal.*"` contra o schema oficial: 🟢 ok · 🔵 mapeado via De/Para · 🟡 desconhecido (com sugestões clicáveis).
 2. **Execução** — roda a query no Oracle, agrupa as linhas por nota fiscal (chave SLBNNF/SLBSER/SLDCT/SLN001), monta os payloads automaticamente e mostra o preview antes do envio.
 3. **Payload manual** — cole/edite um JSON e envie direto, sem Oracle (fallback).
-4. **Histórico** — grid de todos os testes com filtros; clique abre o modal com abas Resumo · Request · Response · Dados brutos, botões **Copiar** e **Download** em cada aba, classificação sucesso/erro (automática, com override manual) e observações. Seleção múltipla permite baixar tudo em zip e comparar dois testes (diff).
+4. **Histórico** — grid de todos os testes com filtro persistido; clique abre o modal com abas Resumo · Request · Response · Dados brutos, botões **Copiar** e **Download** em cada aba, classificação sucesso/erro (automática, com override manual), observações e reexecução. Selecione exatamente dois testes para comparar os responses campo a campo, ou vários para baixar em ZIP.
 5. **De/Para** — mantenha o mapeamento alias↔schema (export/import JSON).
 6. **Configuração** — status das variáveis, ping no Oracle e sincronização do dicionário OpenAPI.
 
@@ -99,3 +99,5 @@ python -m pytest -m integracao   # exigem Oracle/TaxWeb reais (pulados por padr�
 - **HTTP 401 da TaxWeb**: token expirado — gere um novo e atualize `TAXREFORM_TOKEN` (reinicie o servidor).
 - **"Oracle não configurado"**: alguma variável `ORACLE_*` está ausente no `.env`; use a aba Payload manual enquanto isso.
 - **Alias amarelo no validador**: o nome não existe no schema DocFiscal — aceite uma sugestão (grava no De/Para) ou corrija a query.
+- **Envio desabilitado**: configure `TAXREFORM_TOKEN` e `TAXWEB_BASE_URL`; o indicador no topo mostra o estado de Oracle, TaxWeb e token.
+- **Oracle thin**: não instale Oracle Client. Verifique VPN, host, porta e `ORACLE_DBNAME`; a dependência `oracledb` é instalada com `pip install -r requirements.txt`.

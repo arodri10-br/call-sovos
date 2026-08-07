@@ -1,6 +1,6 @@
 # Status do projeto callSovos
 
-Última atualização: 06/08/2026
+Última atualização: 07/08/2026
 
 | Bloco | Entrega | Status | Data |
 |---|---|---|---|
@@ -10,7 +10,7 @@
 | 04 | Execução Oracle e montagem do payload | **Concluído** | 07/08/2026 |
 | 05 | Envio à TaxWeb e fallback manual | **Concluído** | 07/08/2026 |
 | 06 | Histórico, grid, modal e download | **Concluído** | 07/08/2026 |
-| 07 | Diff entre testes, calibração e polimento | Pendente | — |
+| 07 | Diff entre testes, calibração e polimento | Em calibração | 07/08/2026 |
 
 ## Observações do Bloco 01
 
@@ -55,3 +55,10 @@
 - Dados brutos de execuções Oracle são preservados como `raw_<id>.json` e exibidos no modal quando disponíveis.
 - Grid Tabulator inclui filtro por classificação, seleção múltipla e badges; modal possui abas Resumo, Request, Response e Dados brutos.
 - Validados: `python -m pytest -q` (16 testes, 1 integração pulada), `ruff check .` e rotas do histórico.
+
+## Observações do Bloco 07
+
+- Diff de responses, reexecução rastreável, indicadores de serviço, filtros persistidos e polimento visual implementados.
+- README final e `.env.exemplo` revisados.
+- A classificação mantém as regras baseline documentadas; aguarda exemplos reais sanitizados de sucesso e erro funcional para calibração final.
+- Validados: `python -m pytest -q` (18 testes, 1 integração pulada), `ruff check .` e rotas finais.

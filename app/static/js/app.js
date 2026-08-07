@@ -13,6 +13,8 @@ function renderStatus(data) {
   const dictionary = data.dicionario ? `<p class="muted">Spec sincronizado em ${data.dicionario.sincronizado_em} · ${data.dicionario.total_atributos} atributos · hash <code>${data.dicionario.hash_spec}</code></p>` : '<p class="muted">Spec ainda não sincronizado.</p>';
   document.querySelector('#config-status').innerHTML = `<p>Versão ${data.versao_app} · Banco: <span class="${data.banco_ok ? 'ok' : 'no'}">${data.banco_ok ? 'OK' : 'indisponível'}</span></p>${dictionary}<h3>Variáveis</h3><div class="status-grid">${variables}</div><h3>Banco</h3><div class="status-grid">${counts || '<div class="status-item">Sem tabelas disponíveis</div>'}</div>`;
   const enabled = Boolean(data.variaveis_configuradas?.TAXREFORM_TOKEN && data.variaveis_configuradas?.TAXWEB_BASE_URL);
+  const services = data.servicos || {};
+  document.querySelector('#service-status').innerHTML = `<span class="service-state ${services.oracle ? 'ok' : 'no'}">Oracle</span><span class="service-state ${services.taxweb ? 'ok' : 'no'}">TaxWeb</span><span class="service-state ${services.token_taxweb ? 'ok' : 'no'}">Token</span>`;
   document.querySelector('#send-selected').disabled = !enabled;
   document.querySelector('#send-manual').disabled = !enabled;
   if (!enabled) document.querySelector('#execution-warnings').innerHTML = '<div class="warning-box">Configure TAXREFORM_TOKEN e TAXWEB_BASE_URL para habilitar os envios.</div>';
@@ -57,6 +59,8 @@ document.querySelector('#dictionary-sync').addEventListener('click', async () =>
 
 loadDictionary();
 loadStatus();
+
+window.showToast = (message) => { const toast = document.querySelector('#toast'); toast.textContent = message; toast.classList.add('show'); window.setTimeout(() => toast.classList.remove('show'), 2200); };
 
 async function validateSql() {
   const response = await fetch('/api/sql/validar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conteudo: window.getSqlContent() }) });

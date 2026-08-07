@@ -66,6 +66,11 @@ async def status() -> dict[str, object]:
         "banco_ok": database_ok,
         "contagem_registros": counts,
         "dicionario": dictionary_meta(),
+        "servicos": {
+            "oracle": settings.oracle_configured,
+            "taxweb": bool(settings.taxweb_base_url),
+            "token_taxweb": bool(settings.taxreform_token),
+        },
     }
 
 
@@ -354,3 +359,31 @@ async def tests_zip(payload: ZipInput) -> StreamingResponse:
 
     filename, content = build_zip(payload.ids)
     return StreamingResponse(BytesIO(content), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{filename}"'})
+
+
+@app.get("/api/testes/{test_id}/comparar/{other_id}")
+async def compare_tests(test_id: int, other_id: int) -> dict[str, object]:
+    """Retorna dois testes completos para a visão de diff de responses."""
+    left, right = get_test_detail(test_id), get_test_detail(other_id)
+    if not left or not right:
+        return JSONResponse(status_code=404, content={"erro": "Teste não encontrado", "detalhe": "Confira os dois identificadores."})
+    return {"esquerda": left, "direita": right}
+
+
+@app.post("/api/testes/{test_id}/reexecutar")
+async def rerun_test(test_id: int) -> dict[str, object]:
+    """Reenvia o mesmo payload mantendo a ligação com o teste original."""
+    if not settings.taxreform_token or not settings.taxweb_base_url:
+        return JSONResponse(status_code=503, content={"erro": "TaxWeb não configurada", "detalhe": "Configure TAXREFORM_TOKEN e TAXWEB_BASE_URL para reexecutar."})
+    original = get_test_detail(test_id)
+    if not original or not isinstance(original.get("payload"), dict):
+        return JSONResponse(status_code=404, content={"erro": "Teste ou payload não encontrado", "detalhe": str(test_id)})
+    record = send_and_record(
+        original["payload"],
+        str(original["origem"]),
+        original.get("chave_nf"),
+        original.get("sql_versao_id"),
+        raw_data=original.get("dados_brutos"),
+        observation=f"Reexecução do teste #{test_id}.",
+    )
+    return {"teste": record}
