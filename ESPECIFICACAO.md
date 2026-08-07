@@ -14,7 +14,7 @@ Chrome ──► FastAPI (localhost:8000)
               ├─ SQLite  callsovos.db          (histórico, versões, de_para, dicionário API)
               ├─ ./arquivos/                    (payload_<id>.json / response_<id>.json)
               ├─ python-oracledb (thin) ──► Oracle JDE   (execução da query)
-              └─ httpx ──► https://rt-cargill.taxweb.com.br/taxgateway/webapi/taxrules/calctaxes
+              └─ httpx ──► https://CLIENTE.taxweb.com.br/taxgateway/webapi/taxrules/calctaxes
 ```
 
 - Aplicação **mono-usuário, local**. Sem autenticação própria.
@@ -51,7 +51,7 @@ callSovos/
 |---|---|---|
 | `ORACLE_CONN` | `user/pass@db_name` | Conexão JDE. Formato `usuario/senha@dsn`; o `dsn` pode ser TNS alias ou `host:porta/service`. Parsear e conectar em thin mode. |
 | `TAXREFORM_TOKEN` | `eyJ...` | Bearer token TaxWeb (mesma variável já usada pelo `set_token.ps1` do usuário). |
-| `TAXWEB_BASE_URL` | `https://rt-cargill.taxweb.com.br/taxgateway/webapi/taxrules` | Base da API. |
+| `TAXWEB_BASE_URL` | `https://CLIENTE.taxweb.com.br/taxgateway/webapi/taxrules` | Base da API. |
 | `MAX_NOTAS` | `10` | Limite de notas fiscais por execução de query (padrão 10). |
 | `PORTA` | `8000` | Porta do Uvicorn. |
 | `ARQUIVOS_DIR` | `./arquivos` | Onde gravar payloads/responses. |

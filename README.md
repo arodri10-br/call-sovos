@@ -1,6 +1,6 @@
 # callSovos
 
-Ferramenta web local para testar o envio de documentos fiscais à API TaxWeb **`/calctaxes`** (projeto Reforma Tributária / Cargill).
+Ferramenta web local para testar o envio de documentos fiscais à API TaxWeb **`/calctaxes`** (projeto Reforma Tributária para JDE E1).
 
 Pipeline completo: **SQL (JDE/Oracle) → payload DocFiscal → API TaxWeb → histórico de testes**, com editor SQL versionado, validação dos aliases contra o OpenAPI oficial, mapeamento De/Para, grid de histórico com modal one-view e classificação sucesso/erro.
 
@@ -39,7 +39,7 @@ Abra **http://localhost:8000** no Chrome.
 |---|---|---|
 | `ORACLE_CONN` | `user/pass@db_name` | Conexão JDE (thin mode). Opcional — sem ela, só o modo payload manual funciona. |
 | `TAXREFORM_TOKEN` | `eyJ...` | Bearer token da TaxWeb (mesmo do `set_token.ps1`). |
-| `TAXWEB_BASE_URL` | `https://rt-cargill.taxweb.com.br/taxgateway/webapi/taxrules` | Base da API. |
+| `TAXWEB_BASE_URL` | `https://CLIENTE.taxweb.com.br/taxgateway/webapi/taxrules` | Base da API. |
 | `MAX_NOTAS` | `10` | Limite de notas fiscais por execução de query. |
 | `PORTA` | `8000` | Porta do servidor local. |
 | `ARQUIVOS_DIR` | `./arquivos` | Pasta onde payloads/responses são gravados. |

@@ -1,6 +1,6 @@
 # callSovos — Convenções do Projeto (AGENTS.md)
 
-Ferramenta local de testes da API TaxWeb `/calctaxes` (projeto Reforma Tributária / Cargill).
+Ferramenta local de testes da API TaxWeb `/calctaxes` (projeto Reforma Tributária / CLIENTE).
 Pipeline: **SQL (JDE/Oracle) → payload DocFiscal → API → histórico de testes**.
 
 ## Regras gerais

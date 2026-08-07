@@ -7,15 +7,15 @@
   },
   "servers": [
     {
-      "url": "https://rt-cargill.taxweb.com.br",
+      "url": "https://CLIENTE.taxweb.com.br",
       "description": "Generated server url"
     },
     {
-      "url": "https://rt-cargill.taxweb.com.br",
+      "url": "https://CLIENTE.taxweb.com.br",
       "description": "Dynamic Server"
     },
     {
-      "url": "http://rt-cargill.taxweb.com.br",
+      "url": "http://CLIENTE.taxweb.com.br",
       "description": "HTTP Fallback"
     }
   ],
