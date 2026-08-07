@@ -13,15 +13,15 @@ With addr as (Select /*+ INLINE */
                      ( Case When Trim(ABAC30) In ('SSN','BPF' ) Then 'N' else 'S' End )                           contribuintePIS,
                      ( Case When Trim(ABAC30) In ('SSN','BPF' ) Then 'N' else 'S' End )                           contribuinteCOFINS,
                      'N'                                                                                          ignoraSTSN,
-                     Trim(A4.DRDL02)                                                                              cdMunicipio
-              From Proddta.F0101 A0
-              Inner Join Proddta.F76011 A1 On AIAN8 = ABAN8
-              Inner Join Proddta.F0116 A2 On ALAN8 = ABAN8
-              Inner Join Prodctl.F0005 A3 On A3.DRSY = '00' And A3.DRRT = 'CN' And A3.DRKY = lpad( ALCTR, 10, ' ' )
-              Inner Join Prodctl.F0005 A4 On A4.DRSY = '5504' And A4.DRRT = 'MU' And A4.DRKY = lpad( Trim(ALCOUN), 10, ' ' )
+                     Trim(A4.DRDL02)                                                                              cdMunicipio  
+              From testdta.F0101 A0
+              Inner Join testdta.F76011 A1 On AIAN8 = ABAN8
+              Inner Join testdta.F0116 A2 On ALAN8 = ABAN8
+              Inner Join testctl.F0005 A3 On A3.DRSY = '00' And A3.DRRT = 'CN' And A3.DRKY = lpad( ALCTR, 10, ' ' )
+              LEFT OUTER Join testctl.F0005 A4 On A4.DRSY = '5504' And A4.DRRT = 'MU' And A4.DRKY = lpad( Trim(ALCOUN), 10, ' ' )
              )
-Select -- Melhorou pra 7 segundos : +LEADING(T1 T0) USE_NL(T0) USE_NL(F4101) USE_NL(T4) USE_NL(T5)
-       SLBNNF,SLBSER,SLDCT,SLN001,SLB76AKEY, -- Chave da Nota Fiscal
+-- Melhorou pra 7 segundos : +LEADING(T1 T0) USE_NL(T0) USE_NL(F4101) USE_NL(T4) USE_NL(T5) 
+Select       SLBNNF,SLBSER,SLDCT,SLN001,SLB76AKEY, -- Chave da Nota Fiscal
        -- Dados do Emissor
        T5.UF                                "docfiscal.emitente.uf",
        T5.cnpj                              "docfiscal.emitente.cnpj",
@@ -60,18 +60,14 @@ Select -- Melhorou pra 7 segundos : +LEADING(T1 T0) USE_NL(T0) USE_NL(F4101) USE
        'TAX'                                "docfiscal.tpCalculo", -- Fixo para calculo, outro valor REC, para calculo de Valor a Recuperar
        'N'                                  "docfiscal.indConsumidorFinal", -- Fixo para Testes
        '4.00'                               "docfiscal.versaoNFe"
-       , T0.*
-From Proddta.F7611B T0
-Inner Join Proddta.F76B12TE T1 On SLBNNF = FDBNNF And SLBSER = FDBSER And SLDCT = FDDCT And SLN001 = FDN001 And SLB76SACT = 'Y' -- NFe
---Inner Join Proddta.F557615B T2 On NOBNOP = FDBNOP And NOBSOP = FDBSOP -- CFOP
---Left Outer Join PRODDTA.F5576B11 T3 On NDBNNF = FDBNNF And NDBSER = FDBSER And NDDCT = FDDCT And NDN001 = FDN001 And NDUKID = FDUKID -- Pis/Cofins
+From testdta.F7611B T0
+Inner Join testdta.F76B12TE T1 On SLBNNF = FDBNNF And SLBSER = FDBSER And SLDCT = FDDCT And SLN001 = FDN001 And SLB76SACT = 'Y' -- NFe
+--Inner Join testdta.F557615B T2 On NOBNOP = FDBNOP And NOBSOP = FDBSOP -- CFOP
+--Left Outer Join testdta.F5576B11 T3 On NDBNNF = FDBNNF And NDBSER = FDBSER And NDDCT = FDDCT And NDN001 = FDN001 And NDUKID = FDUKID -- Pis/Cofins
 Inner Join addr T4 On T4.AddressNumber = FDAN8
 Inner Join addr T5 On T5.AddressNumber = FDAN8V
-Inner Join Proddta.F4101 On IMITM = FDITM
+Inner Join testdta.F4101 On IMITM = FDITM
 Where 1 = 1
-  --And FDISSU = fx_para_juliana('03072026','ddmmyyyy')
-  --And FDDCT = 'NS'
-  --And FDPDCT = 'VQ'
-  --And FDMCU = '  0217110000'
-  --And FDLITM = '09351'
-  And FDBNNF = 561366 And FDBSER = '55' And FDN001 = 55752414 And FDDCT = 'NS'
+  And FDBNNF = 10647 AND FDDCT = 'NS'
+;
+ 
