@@ -1,0 +1,39 @@
+# --- Banco de dados local (NUNCA versionar) ---
+callsovos.db
+callsovos.db-journal
+callsovos.db-wal
+callsovos.db-shm
+*.db
+*.sqlite
+*.sqlite3
+
+# --- Segredos e configuração local ---
+.env
+.env.*
+!.env.exemplo
+
+# --- Payloads e responses gerados pelos testes ---
+arquivos/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- Editor / SO ---
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# --- Logs e temporários ---
+*.log
+*.tmp
+*.zip

@@ -1,0 +1,98 @@
+# callSovos
+
+Ferramenta web local para testar o envio de documentos fiscais à API TaxWeb **`/calctaxes`** (projeto Reforma Tributária / Cargill).
+
+Pipeline completo: **SQL (JDE/Oracle) → payload DocFiscal → API TaxWeb → histórico de testes**, com editor SQL versionado, validação dos aliases contra o OpenAPI oficial, mapeamento De/Para, grid de histórico com modal one-view e classificação sucesso/erro.
+
+> Aplicação **mono-usuário e local** — roda na sua máquina, abre no Chrome, e o token/credenciais nunca chegam ao navegador.
+
+## Stack
+
+- **Backend**: Python 3.11+ · FastAPI · SQLite · `python-oracledb` (thin, sem Oracle Client) · httpx
+- **Frontend**: HTML/CSS/JS vanilla · CodeMirror 6 (SQL/JSON) · Tabulator (grids) · tema Navy Imersivo
+
+## Instalação (Windows / PowerShell)
+
+```powershell
+cd C:\projetos\web\callSovos
+
+# 1. Ambiente virtual
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# 2. Dependências
+pip install -r requirements.txt
+
+# 3. Configuração
+Copy-Item .env.exemplo .env
+# Edite o .env com suas credenciais (ver tabela abaixo)
+
+# 4. Subir a aplicação
+python -m uvicorn main:app --port 8000
+```
+
+Abra **http://localhost:8000** no Chrome.
+
+## Configuração (.env)
+
+| Variável | Exemplo | Descrição |
+|---|---|---|
+| `ORACLE_CONN` | `user/pass@db_name` | Conexão JDE (thin mode). Opcional — sem ela, só o modo payload manual funciona. |
+| `TAXREFORM_TOKEN` | `eyJ...` | Bearer token da TaxWeb (mesmo do `set_token.ps1`). |
+| `TAXWEB_BASE_URL` | `https://rt-cargill.taxweb.com.br/taxgateway/webapi/taxrules` | Base da API. |
+| `MAX_NOTAS` | `10` | Limite de notas fiscais por execução de query. |
+| `PORTA` | `8000` | Porta do servidor local. |
+| `ARQUIVOS_DIR` | `./arquivos` | Pasta onde payloads/responses são gravados. |
+
+⚠️ **Nunca versione** `.env`, `callsovos.db` nem a pasta `arquivos/` — o `.gitignore` já cuida disso.
+
+## Uso (abas da aplicação)
+
+1. **SQL** — edite a query com destaque de sintaxe, salve versões nomeadas e compare (diff). O validador confere cada alias `"docfiscal.*"` contra o schema oficial: 🟢 ok · 🔵 mapeado via De/Para · 🟡 desconhecido (com sugestões clicáveis).
+2. **Execução** — roda a query no Oracle, agrupa as linhas por nota fiscal (chave SLBNNF/SLBSER/SLDCT/SLN001), monta os payloads automaticamente e mostra o preview antes do envio.
+3. **Payload manual** — cole/edite um JSON e envie direto, sem Oracle (fallback).
+4. **Histórico** — grid de todos os testes com filtros; clique abre o modal com abas Resumo · Request · Response · Dados brutos, botões **Copiar** e **Download** em cada aba, classificação sucesso/erro (automática, com override manual) e observações. Seleção múltipla permite baixar tudo em zip e comparar dois testes (diff).
+5. **De/Para** — mantenha o mapeamento alias↔schema (export/import JSON).
+6. **Configuração** — status das variáveis, ping no Oracle e sincronização do dicionário OpenAPI.
+
+## Estrutura do projeto
+
+```
+callSovos/
+├── AGENTS.md            # Convenções para o agente de código (Codex)
+├── ESPECIFICACAO.md     # Especificação mestre (fonte da verdade)
+├── STATUS.md            # Progresso dos blocos 01–07
+├── prompts/             # Prompts de cada sprint/bloco
+├── referencia/          # OpenAPI TaxWeb, query de vendas, payload exemplo
+├── app/                 # Backend FastAPI (rotas, serviços, static, templates)
+├── arquivos/            # Payloads/responses gerados (não versionado)
+└── tests/               # pytest
+```
+
+## Desenvolvimento em blocos
+
+O projeto é construído em 7 sprints (`prompts/BLOCO_01.md` a `BLOCO_07.md`), cada um com escopo fechado e critérios de aceite. Cole o conteúdo do bloco no agente de código e valide os critérios antes de avançar. Progresso registrado em `STATUS.md`.
+
+| Bloco | Entrega |
+|---|---|
+| 01 | Fundação: estrutura, .env, SQLite, casca da UI |
+| 02 | Dicionário da API (parser do OpenAPI) |
+| 03 | Editor SQL, versões e validação De/Para |
+| 04 | Execução Oracle → montagem do payload |
+| 05 | Envio à TaxWeb + fallback manual |
+| 06 | Histórico: grid, modal, copy/download/zip |
+| 07 | Diff entre testes, calibração e polimento |
+
+## Testes
+
+```powershell
+python -m pytest          # unitários
+python -m pytest -m integracao   # exigem Oracle/TaxWeb reais (pulados por padrão)
+```
+
+## Troubleshooting
+
+- **Erro de conexão Oracle**: confira VPN, formato do `ORACLE_CONN` (`usuario/senha@dsn`) e se o DSN resolve (TNS alias ou `host:porta/service`).
+- **HTTP 401 da TaxWeb**: token expirado — gere um novo e atualize `TAXREFORM_TOKEN` (reinicie o servidor).
+- **"Oracle não configurado"**: `ORACLE_CONN` ausente no `.env`; use a aba Payload manual enquanto isso.
+- **Alias amarelo no validador**: o nome não existe no schema DocFiscal — aceite uma sugestão (grava no De/Para) ou corrija a query.
