@@ -8,7 +8,7 @@
 | 02 | Dicionário da API e parser do OpenAPI | **Concluído** | 06/08/2026 |
 | 03 | Editor SQL, versões e validação De/Para | **Concluído** | 07/08/2026 |
 | 04 | Execução Oracle e montagem do payload | **Concluído** | 07/08/2026 |
-| 05 | Envio à TaxWeb e fallback manual | Pendente | — |
+| 05 | Envio à TaxWeb e fallback manual | **Concluído** | 07/08/2026 |
 | 06 | Histórico, grid, modal e download | Pendente | — |
 | 07 | Diff entre testes, calibração e polimento | Pendente | — |
 
@@ -40,3 +40,11 @@
 - Builder independente do Oracle agrupa notas, monta objetos aninhados, itens, coerções, dados brutos e avisos de truncamento.
 - Aba Execução exibe status da conexão, preview dos payloads, dados brutos e botão de envio desabilitado até o Bloco 05.
 - Validados: `python -m pytest -q` (10 testes), `ruff check .`, ping Oracle real e execução somente leitura da query de referência atual (1 payload gerado).
+
+## Observações do Bloco 05
+
+- Cliente TaxWeb implementado com timeout de 60s, Bearer token somente no backend e erros locais persistidos sem vazar exceções.
+- Requests e responses são gravados em `arquivos/` e registrados em `testes` com resumo e classificação automática.
+- Envio sequencial da aba Execução e fallback de payload manual com editor JSON, validação de tipos, cópia e download.
+- Sem `TAXREFORM_TOKEN`, os botões e a rota de envio permanecem bloqueados com mensagem clara.
+- Validados: `python -m pytest -q` (13 testes, 1 integração pulada), `ruff check .` e rotas manuais.

@@ -18,6 +18,9 @@ from app.servicos.sql_validator import validate_query
 from app.servicos.sql_versions import create_version, ensure_seed, get_version, list_versions
 from app.servicos.oracle_client import OracleNotConfiguredError, UnsafeQueryError, execute_query, ping
 from app.servicos.payload_builder import build_payloads
+from app.servicos.payload_validation import validate_payload_types
+from app.servicos.testes import send_and_record
+from app.config import ROOT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -105,6 +108,27 @@ class OracleExecutionInput(BaseModel):
 
     sql_versao_id: int | None = None
     conteudo: str | None = None
+
+
+class PayloadItemInput(BaseModel):
+    """Payload e chave de NF opcional para envio."""
+
+    payload: dict[str, object]
+    chave_nf: str | None = None
+
+
+class SendTestsInput(BaseModel):
+    """Lote sequencial enviado à TaxWeb."""
+
+    payloads: list[PayloadItemInput]
+    origem: str
+    sql_versao_id: int | None = None
+
+
+class ManualPayloadInput(BaseModel):
+    """Payload manual já convertido de JSON pelo front."""
+
+    payload: dict[str, object]
 
 
 @app.get("/api/sql/versoes")
@@ -239,3 +263,32 @@ async def oracle_execute(payload: OracleExecutionInput) -> dict[str, object]:
         return JSONResponse(status_code=503, content={"erro": "Falha ao executar no Oracle", "detalhe": str(error)})
     attributes, mappings = _payload_context()
     return build_payloads(columns, rows, attributes, mappings, settings.max_notas)
+
+
+@app.get("/api/payload-manual/exemplo")
+async def manual_payload_example() -> object:
+    """Retorna o payload de fallback incluído no projeto."""
+    import json
+
+    return json.loads((ROOT_DIR / "referencia" / "payload_exemplo.json").read_text(encoding="utf-8"))
+
+
+@app.post("/api/payload-manual/validar")
+async def manual_payload_validate(payload: ManualPayloadInput) -> dict[str, object]:
+    """Gera avisos de tipo sem bloquear o envio manual."""
+    attributes, _ = _payload_context()
+    return {"avisos": validate_payload_types(payload.payload, attributes)}
+
+
+@app.post("/api/testes/enviar")
+async def tests_send(payload: SendTestsInput) -> dict[str, object]:
+    """Envia payloads sequencialmente e persiste os requests e responses."""
+    if not settings.taxreform_token or not settings.taxweb_base_url:
+        return JSONResponse(status_code=503, content={"erro": "TaxWeb não configurada", "detalhe": "Configure TAXREFORM_TOKEN e TAXWEB_BASE_URL para enviar."})
+    if not payload.payloads:
+        return JSONResponse(status_code=400, content={"erro": "Nenhum payload selecionado", "detalhe": "Selecione ao menos um payload para enviar."})
+    records = [
+        send_and_record(item.payload, payload.origem, item.chave_nf, payload.sql_versao_id)
+        for item in payload.payloads
+    ]
+    return {"testes": records}

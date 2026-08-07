@@ -12,6 +12,10 @@ function renderStatus(data) {
     `<div class="status-item"><span>${name}</span><strong>${count} registro(s)</strong></div>`).join('');
   const dictionary = data.dicionario ? `<p class="muted">Spec sincronizado em ${data.dicionario.sincronizado_em} · ${data.dicionario.total_atributos} atributos · hash <code>${data.dicionario.hash_spec}</code></p>` : '<p class="muted">Spec ainda não sincronizado.</p>';
   document.querySelector('#config-status').innerHTML = `<p>Versão ${data.versao_app} · Banco: <span class="${data.banco_ok ? 'ok' : 'no'}">${data.banco_ok ? 'OK' : 'indisponível'}</span></p>${dictionary}<h3>Variáveis</h3><div class="status-grid">${variables}</div><h3>Banco</h3><div class="status-grid">${counts || '<div class="status-item">Sem tabelas disponíveis</div>'}</div>`;
+  const enabled = Boolean(data.variaveis_configuradas?.TAXREFORM_TOKEN && data.variaveis_configuradas?.TAXWEB_BASE_URL);
+  document.querySelector('#send-selected').disabled = !enabled;
+  document.querySelector('#send-manual').disabled = !enabled;
+  if (!enabled) document.querySelector('#execution-warnings').innerHTML = '<div class="warning-box">Configure TAXREFORM_TOKEN e TAXWEB_BASE_URL para habilitar os envios.</div>';
 }
 
 async function loadStatus() {
@@ -103,7 +107,8 @@ async function oraclePing() {
 
 function renderExecution(data) {
   document.querySelector('#execution-warnings').innerHTML = (data.avisos || []).map((warning) => `<div class="warning-box">${warning}</div>`).join('');
-  document.querySelector('#payload-previews').innerHTML = data.payloads.map((item, index) => `<details class="payload-card" ${index === 0 ? 'open' : ''}><summary><label><input type="checkbox" checked> Nota ${item.chave_nf || 'única'}</label></summary><pre>${JSON.stringify(item.payload, null, 2)}</pre></details>`).join('') || '<p class="muted">A query não retornou linhas.</p>';
+  window.lastExecutionPayloads = data.payloads || [];
+  document.querySelector('#payload-previews').innerHTML = window.lastExecutionPayloads.map((item, index) => `<details class="payload-card" ${index === 0 ? 'open' : ''}><summary><label><input type="checkbox" data-payload-index="${index}" checked> Nota ${item.chave_nf || 'única'}</label></summary><pre>${JSON.stringify(item.payload, null, 2)}</pre></details>`).join('') || '<p class="muted">A query não retornou linhas.</p>';
   const rawRows = (data.dados_brutos || []).flatMap((group) => group.linhas || []);
   const columns = [...new Set(rawRows.flatMap((row) => Object.keys(row)))];
   document.querySelector('#raw-data-table').innerHTML = rawRows.length ? `<table><thead><tr>${columns.map((column) => `<th>${column}</th>`).join('')}</tr></thead><tbody>${rawRows.map((row) => `<tr>${columns.map((column) => `<td>${row[column] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="muted">Sem dados brutos.</p>';
@@ -115,6 +120,31 @@ document.querySelector('#execute-sql').addEventListener('click', async () => {
   const data = await response.json();
   if (!response.ok) { document.querySelector('#execution-warnings').innerHTML = `<div class="warning-box">${data.erro}: ${data.detalhe}</div>`; return; }
   renderExecution(data);
+});
+document.querySelector('#send-selected').addEventListener('click', async () => {
+  const selected = [...document.querySelectorAll('[data-payload-index]:checked')].map((input) => window.lastExecutionPayloads[Number(input.dataset.payloadIndex)]);
+  const response = await fetch('/api/testes/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payloads: selected, origem: 'oracle', sql_versao_id: Number(document.querySelector('#execution-version').value) }) });
+  const data = await response.json();
+  document.querySelector('#send-results').innerHTML = response.ok ? data.testes.map((test) => `<span class="send-result ${test.classificacao}">Nota ${test.chave_nf || test.id}: ${test.classificacao} · <button class="history-link" type="button">ver no histórico</button></span>`).join('') : `<div class="warning-box">${data.erro}: ${data.detalhe}</div>`;
+  document.querySelectorAll('.history-link').forEach((button) => button.addEventListener('click', () => document.querySelector('[data-tab="historico"]').click()));
+});
+
+function parseManualPayload() {
+  try { return { payload: JSON.parse(window.getManualPayload()) }; }
+  catch (_) { document.querySelector('#manual-warnings').innerHTML = '<div class="warning-box">JSON inválido. Corrija o conteúdo antes de validar ou enviar.</div>'; return null; }
+}
+document.querySelector('#validate-manual').addEventListener('click', async () => {
+  const data = parseManualPayload(); if (!data) return;
+  const result = await (await fetch('/api/payload-manual/validar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })).json();
+  document.querySelector('#manual-warnings').innerHTML = result.avisos.length ? result.avisos.map((warning) => `<div class="warning-box">${warning.caminho}: esperado ${warning.esperado}, recebido ${warning.recebido}</div>`).join('') : '<p class="ok">Tipos compatíveis com o dicionário.</p>';
+});
+document.querySelector('#copy-manual').addEventListener('click', async () => { await navigator.clipboard.writeText(window.getManualPayload()); document.querySelector('#manual-warnings').innerHTML = '<p class="ok">Payload copiado.</p>'; });
+document.querySelector('#download-manual').addEventListener('click', () => { const link = document.createElement('a'); link.href = URL.createObjectURL(new Blob([window.getManualPayload()], { type: 'application/json' })); link.download = 'payload-manual.json'; link.click(); URL.revokeObjectURL(link.href); });
+document.querySelector('#send-manual').addEventListener('click', async () => {
+  const data = parseManualPayload(); if (!data) return;
+  const response = await fetch('/api/testes/enviar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ payloads: [data], origem: 'manual' }) });
+  const result = await response.json();
+  document.querySelector('#manual-results').innerHTML = response.ok ? result.testes.map((test) => `<span class="send-result ${test.classificacao}">Envio ${test.id}: ${test.classificacao}</span>`).join('') : `<div class="warning-box">${result.erro}: ${result.detalhe}</div>`;
 });
 loadExecutionVersions();
 oraclePing();
