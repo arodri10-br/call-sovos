@@ -107,7 +107,7 @@ async function oraclePing() {
 
 function renderExecution(data) {
   document.querySelector('#execution-warnings').innerHTML = (data.avisos || []).map((warning) => `<div class="warning-box">${warning}</div>`).join('');
-  window.lastExecutionPayloads = data.payloads || [];
+  window.lastExecutionPayloads = (data.payloads || []).map((item, index) => ({ ...item, dados_brutos: data.dados_brutos?.[index]?.linhas }));
   document.querySelector('#payload-previews').innerHTML = window.lastExecutionPayloads.map((item, index) => `<details class="payload-card" ${index === 0 ? 'open' : ''}><summary><label><input type="checkbox" data-payload-index="${index}" checked> Nota ${item.chave_nf || 'única'}</label></summary><pre>${JSON.stringify(item.payload, null, 2)}</pre></details>`).join('') || '<p class="muted">A query não retornou linhas.</p>';
   const rawRows = (data.dados_brutos || []).flatMap((group) => group.linhas || []);
   const columns = [...new Set(rawRows.flatMap((row) => Object.keys(row)))];

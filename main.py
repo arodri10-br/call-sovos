@@ -8,6 +8,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel
 from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
@@ -19,7 +20,7 @@ from app.servicos.sql_versions import create_version, ensure_seed, get_version, 
 from app.servicos.oracle_client import OracleNotConfiguredError, UnsafeQueryError, execute_query, ping
 from app.servicos.payload_builder import build_payloads
 from app.servicos.payload_validation import validate_payload_types
-from app.servicos.testes import send_and_record
+from app.servicos.testes import build_zip, get_file_path, get_test_detail, list_tests, send_and_record, update_test
 from app.config import ROOT_DIR
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -115,6 +116,7 @@ class PayloadItemInput(BaseModel):
 
     payload: dict[str, object]
     chave_nf: str | None = None
+    dados_brutos: object | None = None
 
 
 class SendTestsInput(BaseModel):
@@ -129,6 +131,19 @@ class ManualPayloadInput(BaseModel):
     """Payload manual já convertido de JSON pelo front."""
 
     payload: dict[str, object]
+
+
+class TestUpdateInput(BaseModel):
+    """Alterações manuais de classificação e observação."""
+
+    classificacao: str | None = None
+    observacao: str | None = None
+
+
+class ZipInput(BaseModel):
+    """Lista de IDs incluídos no download compactado."""
+
+    ids: list[int]
 
 
 @app.get("/api/sql/versoes")
@@ -288,7 +303,54 @@ async def tests_send(payload: SendTestsInput) -> dict[str, object]:
     if not payload.payloads:
         return JSONResponse(status_code=400, content={"erro": "Nenhum payload selecionado", "detalhe": "Selecione ao menos um payload para enviar."})
     records = [
-        send_and_record(item.payload, payload.origem, item.chave_nf, payload.sql_versao_id)
+        send_and_record(item.payload, payload.origem, item.chave_nf, payload.sql_versao_id, raw_data=item.dados_brutos)
         for item in payload.payloads
     ]
     return {"testes": records}
+
+
+@app.get("/api/testes")
+async def tests_list() -> list[dict[str, object]]:
+    """Lista o histórico de testes para o grid."""
+    return list_tests()
+
+
+@app.get("/api/testes/{test_id}")
+async def test_detail(test_id: int) -> dict[str, object]:
+    """Retorna o detalhe completo de um teste."""
+    detail = get_test_detail(test_id)
+    if not detail:
+        return JSONResponse(status_code=404, content={"erro": "Teste não encontrado", "detalhe": str(test_id)})
+    return detail
+
+
+@app.patch("/api/testes/{test_id}")
+async def test_update(test_id: int, payload: TestUpdateInput) -> dict[str, object]:
+    """Atualiza classificação manual e observação do histórico."""
+    try:
+        detail = update_test(test_id, payload.classificacao, payload.observacao)
+    except ValueError as error:
+        return JSONResponse(status_code=400, content={"erro": "Atualização inválida", "detalhe": str(error)})
+    if not detail:
+        return JSONResponse(status_code=404, content={"erro": "Teste não encontrado", "detalhe": str(test_id)})
+    return detail
+
+
+@app.get("/api/testes/{test_id}/arquivo/{file_type}")
+async def test_file_download(test_id: int, file_type: str) -> FileResponse:
+    """Baixa o payload ou response original de um teste."""
+    path = get_file_path(test_id, file_type)
+    if not path:
+        raise HTTPException(status_code=404, detail={"erro": "Arquivo não encontrado", "detalhe": file_type})
+    return FileResponse(path, media_type="application/json", filename=path.name)
+
+
+@app.post("/api/testes/zip")
+async def tests_zip(payload: ZipInput) -> StreamingResponse:
+    """Baixa os artefatos dos testes selecionados em um zip."""
+    if not payload.ids:
+        raise HTTPException(status_code=400, detail={"erro": "Nenhum teste selecionado", "detalhe": "Informe ao menos um id."})
+    from io import BytesIO
+
+    filename, content = build_zip(payload.ids)
+    return StreamingResponse(BytesIO(content), media_type="application/zip", headers={"Content-Disposition": f'attachment; filename="{filename}"'})

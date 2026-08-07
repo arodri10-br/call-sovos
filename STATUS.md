@@ -9,7 +9,7 @@
 | 03 | Editor SQL, versões e validação De/Para | **Concluído** | 07/08/2026 |
 | 04 | Execução Oracle e montagem do payload | **Concluído** | 07/08/2026 |
 | 05 | Envio à TaxWeb e fallback manual | **Concluído** | 07/08/2026 |
-| 06 | Histórico, grid, modal e download | Pendente | — |
+| 06 | Histórico, grid, modal e download | **Concluído** | 07/08/2026 |
 | 07 | Diff entre testes, calibração e polimento | Pendente | — |
 
 ## Observações do Bloco 01
@@ -48,3 +48,10 @@
 - Envio sequencial da aba Execução e fallback de payload manual com editor JSON, validação de tipos, cópia e download.
 - Sem `TAXREFORM_TOKEN`, os botões e a rota de envio permanecem bloqueados com mensagem clara.
 - Validados: `python -m pytest -q` (13 testes, 1 integração pulada), `ruff check .` e rotas manuais.
+
+## Observações do Bloco 06
+
+- Histórico com listagem, detalhe, classificação/observação manual, downloads individuais e ZIP de múltiplos testes.
+- Dados brutos de execuções Oracle são preservados como `raw_<id>.json` e exibidos no modal quando disponíveis.
+- Grid Tabulator inclui filtro por classificação, seleção múltipla e badges; modal possui abas Resumo, Request, Response e Dados brutos.
+- Validados: `python -m pytest -q` (16 testes, 1 integração pulada), `ruff check .` e rotas do histórico.
