@@ -53,6 +53,15 @@ def sync_dictionary(*, force: bool = False, spec_path: Path = DEFAULT_SPEC_PATH)
             (current_hash, timestamp, len(attributes)),
         )
         connection.commit()
+        inactive_mappings = connection.execute(
+            """
+            SELECT d.alias_sql, d.caminho_api FROM de_para d
+            LEFT JOIN api_atributos a ON a.caminho = d.caminho_api
+            WHERE d.ativo = 1 AND COALESCE(a.ativo, 0) = 0
+            """
+        ).fetchall()
+        for mapping in inactive_mappings:
+            LOGGER.warning("De/Para aponta para atributo inativo: %s -> %s", mapping["alias_sql"], mapping["caminho_api"])
     LOGGER.info("Dicionário sincronizado: %s atributos.", len(attributes))
     return {"sincronizado": True, "hash_spec": current_hash, "total_atributos": len(attributes), "sincronizado_em": timestamp}
 

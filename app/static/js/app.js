@@ -48,7 +48,8 @@ async function loadDictionary() {
   const filter = document.querySelector('#dictionary-filter').value;
   const response = await fetch(`/api/dicionario?filtro=${encodeURIComponent(filter)}`);
   const data = await response.json();
-  document.querySelector('#dictionary-total').textContent = `${data.total} atributo(s)`;
+  document.querySelector('#dictionary-total').textContent = `${data.total} atributos (schema Sovos)`;
+  document.querySelector('#dictionary-meta').textContent = data.meta ? `${data.meta.sincronizado_em} · ${data.meta.hash_spec.slice(0, 12)}` : '';
   renderDictionary(data.atributos);
 }
 

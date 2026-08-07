@@ -13,6 +13,9 @@ LOGGER = logging.getLogger(__name__)
 ROOT_DIR = Path(__file__).resolve().parents[2]
 DEFAULT_SPEC_PATH = ROOT_DIR / "referencia" / "openapi_taxgateway.json"
 MAX_DEPTH = 6
+# Subtrees que aparecem no schema de resposta, mas não pertencem ao payload
+# Sovos/DocFiscal usado para validação de aliases e montagem de request.
+SUBTREES_EXCLUIDOS = ("NFe",)
 
 
 @dataclass(frozen=True)
@@ -46,6 +49,11 @@ def _scalar_type(schema: dict[str, Any]) -> str:
     return "string"
 
 
+def _is_excluded(path: str) -> bool:
+    """Verifica se o caminho está dentro de um subtree excluído."""
+    return any(path == prefix or path.startswith(f"{prefix}.") for prefix in SUBTREES_EXCLUIDOS)
+
+
 def parse_openapi(spec_path: Path = DEFAULT_SPEC_PATH) -> list[ApiAttribute]:
     """Expande DocFiscal e retorna caminhos folha em ordem determinística."""
     document = json.loads(spec_path.read_text(encoding="utf-8"))
@@ -57,6 +65,8 @@ def parse_openapi(spec_path: Path = DEFAULT_SPEC_PATH) -> list[ApiAttribute]:
     result: dict[str, ApiAttribute] = {}
 
     def walk(schema: dict[str, Any], path: str, in_array: bool, depth: int, refs: tuple[str, ...]) -> None:
+        if _is_excluded(path) or schema.get("writeOnly") is True:
+            return
         if depth > MAX_DEPTH:
             LOGGER.debug("Profundidade máxima atingida em %s", path)
             return

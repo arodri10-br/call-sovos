@@ -131,7 +131,7 @@ Payload e response completos ficam em **arquivos** (`arquivos/payload_<id>.json`
 ## 5. Dicionário da API (parser do OpenAPI)
 
 - Fonte: `referencia/openapi_taxgateway.json` (OpenAPI 3.0.1, Tax Gateway API). O request de `/calctaxes` está tipado como `string` no spec, mas o conteúdo real é o schema **`DocFiscal`** — usar `components/schemas/DocFiscal` como raiz do dicionário (mesmo schema do response 200).
-- Percorrer recursivamente: propriedades escalares viram caminhos folha; `$ref` (ex.: `Pessoa`, `CalcParam`) expande com prefixo; arrays de objetos (ex.: `itensDocFiscal` → `ItemDocFiscal`) expandem com `em_array=1`. Proteger contra ciclos (guardar refs visitados no caminho atual) e limitar profundidade a 6 níveis. Ordem de grandeza esperada: **~1.400 caminhos folha** (DocFiscal tem 170 props raiz; ItemDocFiscal, 397; Pessoa, 55).
+- Percorrer recursivamente: propriedades escalares viram caminhos folha; `$ref` (ex.: `Pessoa`, `CalcParam`) expande com prefixo; arrays de objetos (ex.: `itensDocFiscal` → `ItemDocFiscal`) expandem com `em_array=1`. Proteger contra ciclos (guardar refs visitados no caminho atual) e limitar profundidade a 6 níveis. A subárvore `NFe`, presente apenas na resposta, e propriedades marcadas como `writeOnly` não entram no dicionário de entrada. Ordem de grandeza esperada: **~1.079 caminhos folha ativos**.
 - Sincronização na inicialização: se `sha256(arquivo) != api_spec_meta.hash_spec`, re-parsear. Atributos novos são inseridos; atributos que sumiram recebem `ativo=0` (nunca deletar — o de_para pode referenciá-los, e nesse caso a UI deve alertar).
 - Endpoint interno `GET /api/dicionario?filtro=` para o painel navegável (árvore com busca, tipo e descrição).
 

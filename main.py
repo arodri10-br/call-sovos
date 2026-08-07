@@ -79,7 +79,7 @@ async def status() -> dict[str, object]:
 async def dictionary(filter_text: str = Query(default="", alias="filtro", max_length=200)) -> dict[str, object]:
     """Busca caminhos ativos do dicionário DocFiscal."""
     attributes = search_attributes(filter_text)
-    return {"atributos": attributes, "total": len(attributes), "filtro": filter_text}
+    return {"atributos": attributes, "total": len(attributes), "filtro": filter_text, "meta": dictionary_meta()}
 
 
 @app.post("/api/dicionario/sync")

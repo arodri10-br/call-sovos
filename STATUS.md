@@ -12,6 +12,7 @@
 | 06 | Histórico, grid, modal e download | **Concluído** | 07/08/2026 |
 | 07 | Diff entre testes, calibração e polimento | Em calibração | 07/08/2026 |
 | 08 | Autenticação OAuth2 client_credentials | **Concluído** | 07/08/2026 |
+| 09 | Correção do dicionário de atributos de entrada | **Concluído** | 07/08/2026 |
 
 ## Observações do Bloco 01
 
@@ -70,3 +71,10 @@
 - Um HTTP 401 do calctaxes invalida o cache e faz uma única nova tentativa com token renovado.
 - Status e botão de renovação exibem apenas estado seguro da autenticação, sem expor token ou segredo.
 - Validados: `python -m pytest -q` (23 testes, 1 integração pulada), `ruff check .` e renovação OAuth2 real sem envio de payload.
+
+## Observações do Bloco 09
+
+- O dicionário passou a excluir a subárvore de resposta `NFe` e propriedades `writeOnly`, mantendo somente atributos apropriados para o payload de entrada.
+- A ressincronização inativa caminhos removidos sem apagar registros; mapeamentos De/Para que apontam para esses caminhos passam a gerar aviso no log.
+- A interface informa a contagem do schema e a data/hash da última sincronização.
+- Validados: ressincronização forçada com 1.068 atributos ativos, `ruff check .` e `python -m pytest -q` (26 testes aprovados, 1 integração pulada).

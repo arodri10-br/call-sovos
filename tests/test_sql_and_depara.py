@@ -46,3 +46,9 @@ def test_import_depara_e_idempotente(isolated_database) -> None:
     assert import_mappings(items) == {"criados": 1, "atualizados": 0, "total": 1}
     assert import_mappings(items) == {"criados": 0, "atualizados": 1, "total": 1}
     assert len(list_mappings()) == 1
+
+
+def test_query_referencia_permanece_totalmente_verde(isolated_database) -> None:
+    query = DEFAULT_SPEC_PATH.parent.joinpath("consulta_vendas.sql").read_text(encoding="utf-8")
+    validation = validate_query(query)
+    assert validation["contadores"] == {"ok": 35, "mapeado": 0, "desconhecido": 0}
