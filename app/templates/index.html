@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/static/css/tokens.css">
   <link rel="stylesheet" href="/static/css/app.css">
+  <script src="https://cdn.jsdelivr.net/npm/diff@5.2.0/dist/diff.min.js"></script>
 </head>
 <body>
   <main class="shell">
@@ -16,13 +17,14 @@
     <nav class="tabs" aria-label="Áreas da aplicação">
       <button class="tab active" data-tab="sql">SQL</button><button class="tab" data-tab="execucao">Execução</button><button class="tab" data-tab="manual">Payload manual</button><button class="tab" data-tab="historico">Histórico</button><button class="tab" data-tab="depara">De/Para</button><button class="tab" data-tab="configuracao">Configuração</button>
     </nav>
-    <section id="sql" class="panel active"><div class="sql-layout"><div><h2>SQL</h2><p>Editor e validação de aliases serão habilitados nos próximos blocos.</p><div class="placeholder">O editor SQL será habilitado no próximo bloco.</div></div><aside class="dictionary"><div class="dictionary-heading"><div><h2>Dicionário DocFiscal</h2><span id="dictionary-total" class="muted">Carregando…</span></div></div><input id="dictionary-filter" type="search" placeholder="Buscar caminho ou descrição" aria-label="Buscar no dicionário"><div id="dictionary-tree" class="dictionary-tree"></div></aside></div></section>
+    <section id="sql" class="panel active"><div class="sql-layout"><div class="editor-column"><div class="section-heading"><div><h2>Editor SQL</h2><p>Aliases <code>"docfiscal.*"</code> são validados contra o dicionário.</p></div><div class="editor-actions"><button id="validate-sql" class="action-button" type="button">Validar</button><button id="save-sql" class="action-button" type="button">Salvar versão</button></div></div><div id="sql-editor" class="code-editor"></div><div class="version-bar"><select id="version-select" aria-label="Versão SQL"></select><button id="load-version" class="action-button" type="button">Carregar</button><button id="compare-version" class="action-button" type="button">Comparar</button></div><div id="sql-diff" class="diff-view hidden"></div><div id="validation-panel" class="validation-panel"><h3>Validação de aliases</h3><div id="validation-counts" class="validation-counts"></div><div id="validation-list" class="validation-list"><p class="muted">Clique em Validar para analisar a query.</p></div></div></div><aside class="dictionary"><div class="dictionary-heading"><div><h2>Dicionário DocFiscal</h2><span id="dictionary-total" class="muted">Carregando…</span></div></div><input id="dictionary-filter" type="search" placeholder="Buscar caminho ou descrição" aria-label="Buscar no dicionário"><div id="dictionary-tree" class="dictionary-tree"></div></aside></div></section>
     <section id="execucao" class="panel"><h2>Execução</h2><p>Pré-visualização dos payloads Oracle aparecerá aqui.</p></section>
     <section id="manual" class="panel"><h2>Payload manual</h2><p>O envio manual será implementado nos próximos blocos.</p></section>
     <section id="historico" class="panel"><h2>Histórico</h2><p>Os testes executados serão listados aqui.</p></section>
-    <section id="depara" class="panel"><h2>De/Para</h2><p>Mapeamentos de aliases serão gerenciados aqui.</p></section>
+    <section id="depara" class="panel"><div class="section-heading"><div><h2>De/Para</h2><p>Mapeamentos manuais e sugestões aceitas pelo validador.</p></div><div class="editor-actions"><button id="export-depara" class="action-button" type="button">Exportar JSON</button><label class="action-button file-button">Importar JSON<input id="import-depara" type="file" accept="application/json"></label></div></div><form id="depara-form" class="mapping-form"><input id="mapping-alias" required placeholder="alias_sql (ex.: emitente.cnpj_av)"><input id="mapping-path" required placeholder="caminho_api (ex.: emitente.cnpj)"><button class="action-button" type="submit">Adicionar</button></form><div id="depara-table" class="mapping-table"></div></section>
     <section id="configuracao" class="panel"><h2>Configuração</h2><div id="config-status" class="status-card"><p>Carregando status…</p></div><button id="dictionary-sync" class="action-button" type="button">Sincronizar dicionário</button></section>
   </main>
   <script src="/static/js/app.js"></script>
+  <script type="module" src="/static/js/editor.js"></script>
 </body>
 </html>

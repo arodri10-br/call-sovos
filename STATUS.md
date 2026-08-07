@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 01 | Fundação: estrutura, configuração, SQLite e casca da UI | **Concluído** | 06/08/2026 |
 | 02 | Dicionário da API e parser do OpenAPI | **Concluído** | 06/08/2026 |
-| 03 | Editor SQL, versões e validação De/Para | Pendente | — |
+| 03 | Editor SQL, versões e validação De/Para | **Concluído** | 07/08/2026 |
 | 04 | Execução Oracle e montagem do payload | Pendente | — |
 | 05 | Envio à TaxWeb e fallback manual | Pendente | — |
 | 06 | Histórico, grid, modal e download | Pendente | — |
@@ -25,3 +25,11 @@
 - Sincronização por SHA-256 popula `api_atributos`, inativa caminhos ausentes e é idempotente.
 - Painel navegável do dicionário e busca por caminho/descrição adicionados à aba SQL.
 - Validados: `python -m pytest -q` (3 testes), startup com 1.595 atributos, busca por `cnpj` e re-sync forçado.
+
+## Observações do Bloco 03
+
+- Editor CodeMirror SQL via CDN com seed automático `v1 - original`, carregamento e comparação de versões.
+- Parser extrai aliases `docfiscal.*` e chaves NF; query de referência contém 35 aliases distintos.
+- Validação implementa estados ok, mapeado e desconhecido, com sugestões por similaridade.
+- CRUD e importação/exportação idempotente do cadastro De/Para implementados.
+- Validados: `python -m pytest -q` (6 testes), `ruff check .` e endpoints HTTP de versões, validação e De/Para.

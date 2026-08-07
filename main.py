@@ -5,13 +5,17 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Query, Request
+from fastapi import FastAPI, HTTPException, Query, Request
+from pydantic import BaseModel
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.db import get_connection, migrate, table_counts
 from app.servicos.dicionario import dictionary_meta, search_attributes, sync_dictionary
+from app.servicos.depara import delete_mapping, import_mappings, list_mappings, save_mapping
+from app.servicos.sql_validator import validate_query
+from app.servicos.sql_versions import create_version, ensure_seed, get_version, list_versions
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -22,6 +26,7 @@ async def lifespan(_: FastAPI):
     settings.arquivos_dir.mkdir(parents=True, exist_ok=True)
     migrate()
     sync_dictionary()
+    ensure_seed()
     yield
 
 
@@ -69,3 +74,113 @@ async def dictionary(filter_text: str = Query(default="", alias="filtro", max_le
 async def dictionary_sync() -> dict[str, object]:
     """Força a releitura e sincronização do spec OpenAPI."""
     return sync_dictionary(force=True)
+
+
+class SqlVersionInput(BaseModel):
+    """Dados para criação de versão SQL."""
+
+    nome: str
+    conteudo: str
+    descricao: str | None = None
+
+
+class QueryInput(BaseModel):
+    """Texto SQL a validar."""
+
+    conteudo: str
+
+
+class DeParaInput(BaseModel):
+    """Dados de um mapeamento alias → caminho."""
+
+    alias_sql: str
+    caminho_api: str
+    origem: str = "manual"
+
+
+@app.get("/api/sql/versoes")
+async def sql_versions() -> list[dict[str, object]]:
+    """Lista as versões SQL salvas."""
+    ensure_seed()
+    return list_versions()
+
+
+@app.post("/api/sql/versoes")
+async def sql_version_create(payload: SqlVersionInput) -> dict[str, object]:
+    """Salva uma versão nomeada do editor."""
+    if not payload.nome.strip():
+        raise HTTPException(status_code=400, detail={"erro": "Nome da versão é obrigatório", "detalhe": "Informe um nome para salvar o SQL."})
+    if not payload.conteudo.strip():
+        raise HTTPException(status_code=400, detail={"erro": "Conteúdo SQL é obrigatório", "detalhe": "Informe uma query antes de salvar."})
+    return create_version(payload.nome, payload.conteudo, payload.descricao)
+
+
+@app.get("/api/sql/versoes/{version_id}")
+async def sql_version_get(version_id: int) -> dict[str, object]:
+    """Retorna uma versão SQL completa."""
+    version = get_version(version_id)
+    if not version:
+        raise HTTPException(status_code=404, detail={"erro": "Versão não encontrada", "detalhe": str(version_id)})
+    return version
+
+
+@app.get("/api/sql/versoes/{version_id}/comparar/{other_id}")
+async def sql_version_compare(version_id: int, other_id: int) -> dict[str, object]:
+    """Retorna os dois textos para comparação lado a lado no front."""
+    left, right = get_version(version_id), get_version(other_id)
+    if not left or not right:
+        raise HTTPException(status_code=404, detail={"erro": "Versão não encontrada", "detalhe": "Confira os dois identificadores."})
+    return {"esquerda": left, "direita": right}
+
+
+@app.post("/api/sql/validar")
+async def sql_validate(payload: QueryInput) -> dict[str, object]:
+    """Valida aliases DocFiscal da query informada."""
+    return validate_query(payload.conteudo)
+
+
+@app.get("/api/depara")
+async def depara_list() -> list[dict[str, object]]:
+    """Lista os mapeamentos De/Para."""
+    return list_mappings()
+
+
+@app.post("/api/depara")
+async def depara_create(payload: DeParaInput) -> dict[str, object]:
+    """Cria um mapeamento De/Para."""
+    try:
+        return save_mapping(payload.alias_sql, payload.caminho_api, payload.origem)
+    except (ValueError, LookupError) as error:
+        raise HTTPException(status_code=400, detail={"erro": "Mapeamento inválido", "detalhe": str(error)}) from error
+
+
+@app.patch("/api/depara/{mapping_id}")
+async def depara_update(mapping_id: int, payload: DeParaInput) -> dict[str, object]:
+    """Atualiza um mapeamento De/Para."""
+    try:
+        return save_mapping(payload.alias_sql, payload.caminho_api, payload.origem, mapping_id)
+    except (ValueError, LookupError) as error:
+        raise HTTPException(status_code=400, detail={"erro": "Mapeamento inválido", "detalhe": str(error)}) from error
+
+
+@app.delete("/api/depara/{mapping_id}")
+async def depara_delete(mapping_id: int) -> dict[str, object]:
+    """Exclui um mapeamento De/Para."""
+    if not delete_mapping(mapping_id):
+        raise HTTPException(status_code=404, detail={"erro": "Mapeamento não encontrado", "detalhe": str(mapping_id)})
+    return {"ok": True}
+
+
+@app.get("/api/depara/exportar")
+async def depara_export() -> list[dict[str, object]]:
+    """Exporta mapeamentos em JSON."""
+    return list_mappings()
+
+
+@app.post("/api/depara/importar")
+async def depara_import(payload: list[DeParaInput]) -> dict[str, int]:
+    """Importa mapeamentos fazendo merge por alias_sql."""
+    try:
+        return import_mappings([item.model_dump() for item in payload])
+    except (ValueError, LookupError) as error:
+        raise HTTPException(status_code=400, detail={"erro": "Importação inválida", "detalhe": str(error)}) from error

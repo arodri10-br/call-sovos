@@ -53,3 +53,35 @@ document.querySelector('#dictionary-sync').addEventListener('click', async () =>
 
 loadDictionary();
 loadStatus();
+
+async function validateSql() {
+  const response = await fetch('/api/sql/validar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ conteudo: window.getSqlContent() }) });
+  renderValidation(await response.json());
+}
+
+function renderValidation(data) {
+  const labels = { ok: 'OK', mapeado: 'Mapeado', desconhecido: 'Desconhecido' };
+  document.querySelector('#validation-counts').innerHTML = Object.entries(data.contadores).map(([state, count]) => `<span class="state-${state === 'ok' ? 'ok' : state === 'mapeado' ? 'mapped' : 'unknown'}">${labels[state]}: ${count}</span>`).join('');
+  document.querySelector('#validation-list').innerHTML = data.aliases.map((item) => `<div class="validation-row"><span class="state-${item.estado === 'ok' ? 'ok' : item.estado === 'mapeado' ? 'mapped' : 'unknown'}">${item.alias_sql}</span> <span class="muted">linha ${item.linha}</span>${item.sugestoes.map((suggestion) => `<button data-alias="${item.alias_sql}" data-suggestion="${suggestion}">aceitar ${suggestion}</button>`).join('')}</div>`).join('') || '<p class="muted">Nenhum alias encontrado.</p>';
+  document.querySelectorAll('#validation-list button').forEach((button) => button.addEventListener('click', async () => { await fetch('/api/depara', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alias_sql: button.dataset.alias, caminho_api: button.dataset.suggestion, origem: 'sugerido' }) }); await validateSql(); }));
+}
+
+document.querySelector('#validate-sql').addEventListener('click', validateSql);
+document.querySelector('#save-sql').addEventListener('click', async () => {
+  const name = window.prompt('Nome da versão SQL:');
+  if (!name) return;
+  await fetch('/api/sql/versoes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nome: name, conteudo: window.getSqlContent() }) });
+  window.location.reload();
+});
+document.querySelector('#load-version').addEventListener('click', async () => { const version = await (await fetch(`/api/sql/versoes/${document.querySelector('#version-select').value}`)).json(); window.setSqlContent(version.conteudo); });
+document.querySelector('#compare-version').addEventListener('click', async () => { const versions = [...document.querySelector('#version-select').options].map((option) => option.value); if (versions.length < 2) return; const response = await (await fetch(`/api/sql/versoes/${versions[0]}/comparar/${versions[1]}`)).json(); const diff = Diff.createTwoFilesPatch(response.esquerda.nome, response.direita.nome, response.esquerda.conteudo, response.direita.conteudo); const box = document.querySelector('#sql-diff'); box.textContent = diff; box.classList.remove('hidden'); });
+
+async function loadDepara() {
+  const items = await (await fetch('/api/depara')).json();
+  document.querySelector('#depara-table').innerHTML = `<table><thead><tr><th>Alias SQL</th><th>Caminho API</th><th>Origem</th><th>Status</th><th></th></tr></thead><tbody>${items.map((item) => `<tr><td>${item.alias_sql}</td><td>${item.caminho_api}</td><td>${item.origem}</td><td class="${item.caminho_ativo ? 'state-ok' : 'stale'}">${item.caminho_ativo ? 'Ativo' : 'Inexistente/inativo'}</td><td><button class="action-button" data-delete-mapping="${item.id}">Excluir</button></td></tr>`).join('')}</tbody></table>`;
+  document.querySelectorAll('[data-delete-mapping]').forEach((button) => button.addEventListener('click', async () => { await fetch(`/api/depara/${button.dataset.deleteMapping}`, { method: 'DELETE' }); loadDepara(); }));
+}
+document.querySelector('#depara-form').addEventListener('submit', async (event) => { event.preventDefault(); const response = await fetch('/api/depara', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ alias_sql: document.querySelector('#mapping-alias').value, caminho_api: document.querySelector('#mapping-path').value }) }); if (response.ok) { event.target.reset(); loadDepara(); } });
+document.querySelector('#export-depara').addEventListener('click', async () => { const blob = new Blob([JSON.stringify(await (await fetch('/api/depara/exportar')).json(), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'de-para.json'; link.click(); URL.revokeObjectURL(link.href); });
+document.querySelector('#import-depara').addEventListener('change', async (event) => { const text = await event.target.files[0].text(); await fetch('/api/depara/importar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text }); loadDepara(); });
+loadDepara();
