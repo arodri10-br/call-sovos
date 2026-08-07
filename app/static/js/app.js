@@ -85,3 +85,36 @@ document.querySelector('#depara-form').addEventListener('submit', async (event) 
 document.querySelector('#export-depara').addEventListener('click', async () => { const blob = new Blob([JSON.stringify(await (await fetch('/api/depara/exportar')).json(), null, 2)], { type: 'application/json' }); const link = document.createElement('a'); link.href = URL.createObjectURL(blob); link.download = 'de-para.json'; link.click(); URL.revokeObjectURL(link.href); });
 document.querySelector('#import-depara').addEventListener('change', async (event) => { const text = await event.target.files[0].text(); await fetch('/api/depara/importar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: text }); loadDepara(); });
 loadDepara();
+
+function renderOracleStatus(data) {
+  const target = document.querySelector('#oracle-status');
+  target.innerHTML = `<p class="${data.conectado ? 'ok' : 'no'}">${data.detalhe}</p>`;
+}
+
+async function loadExecutionVersions() {
+  const versions = await (await fetch('/api/sql/versoes')).json();
+  document.querySelector('#execution-version').innerHTML = versions.map((version) => `<option value="${version.id}">${version.nome}</option>`).join('');
+}
+
+async function oraclePing() {
+  const response = await fetch('/api/oracle/ping');
+  renderOracleStatus(await response.json());
+}
+
+function renderExecution(data) {
+  document.querySelector('#execution-warnings').innerHTML = (data.avisos || []).map((warning) => `<div class="warning-box">${warning}</div>`).join('');
+  document.querySelector('#payload-previews').innerHTML = data.payloads.map((item, index) => `<details class="payload-card" ${index === 0 ? 'open' : ''}><summary><label><input type="checkbox" checked> Nota ${item.chave_nf || 'única'}</label></summary><pre>${JSON.stringify(item.payload, null, 2)}</pre></details>`).join('') || '<p class="muted">A query não retornou linhas.</p>';
+  const rawRows = (data.dados_brutos || []).flatMap((group) => group.linhas || []);
+  const columns = [...new Set(rawRows.flatMap((row) => Object.keys(row)))];
+  document.querySelector('#raw-data-table').innerHTML = rawRows.length ? `<table><thead><tr>${columns.map((column) => `<th>${column}</th>`).join('')}</tr></thead><tbody>${rawRows.map((row) => `<tr>${columns.map((column) => `<td>${row[column] ?? ''}</td>`).join('')}</tr>`).join('')}</tbody></table>` : '<p class="muted">Sem dados brutos.</p>';
+}
+
+document.querySelector('#oracle-ping').addEventListener('click', oraclePing);
+document.querySelector('#execute-sql').addEventListener('click', async () => {
+  const response = await fetch('/api/oracle/executar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ sql_versao_id: Number(document.querySelector('#execution-version').value) }) });
+  const data = await response.json();
+  if (!response.ok) { document.querySelector('#execution-warnings').innerHTML = `<div class="warning-box">${data.erro}: ${data.detalhe}</div>`; return; }
+  renderExecution(data);
+});
+loadExecutionVersions();
+oraclePing();

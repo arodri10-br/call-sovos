@@ -29,6 +29,11 @@ class Settings:
     arquivos_dir: Path
 
     @property
+    def oracle_configured(self) -> bool:
+        """Indica se todos os dados necessários à conexão Oracle existem."""
+        return all((self.oracle_user, self.oracle_password, self.oracle_host, self.oracle_port, self.oracle_dbname))
+
+    @property
     def configured(self) -> dict[str, bool]:
         """Informa quais variáveis possuem valor, sem expor segredos."""
         return {

@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, HTTPException, Query, Request
 from pydantic import BaseModel
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
@@ -16,6 +16,8 @@ from app.servicos.dicionario import dictionary_meta, search_attributes, sync_dic
 from app.servicos.depara import delete_mapping, import_mappings, list_mappings, save_mapping
 from app.servicos.sql_validator import validate_query
 from app.servicos.sql_versions import create_version, ensure_seed, get_version, list_versions
+from app.servicos.oracle_client import OracleNotConfiguredError, UnsafeQueryError, execute_query, ping
+from app.servicos.payload_builder import build_payloads
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -96,6 +98,13 @@ class DeParaInput(BaseModel):
     alias_sql: str
     caminho_api: str
     origem: str = "manual"
+
+
+class OracleExecutionInput(BaseModel):
+    """Versão ou texto SQL a executar no Oracle."""
+
+    sql_versao_id: int | None = None
+    conteudo: str | None = None
 
 
 @app.get("/api/sql/versoes")
@@ -184,3 +193,49 @@ async def depara_import(payload: list[DeParaInput]) -> dict[str, int]:
         return import_mappings([item.model_dump() for item in payload])
     except (ValueError, LookupError) as error:
         raise HTTPException(status_code=400, detail={"erro": "Importação inválida", "detalhe": str(error)}) from error
+
+
+@app.get("/api/oracle/ping")
+async def oracle_ping() -> dict[str, object]:
+    """Testa a disponibilidade da conexão Oracle."""
+    try:
+        return ping()
+    except Exception as error:
+        return JSONResponse(status_code=503, content={"erro": "Falha na conexão Oracle", "detalhe": str(error)})
+
+
+def _payload_context() -> tuple[dict[str, dict[str, object]], dict[str, str]]:
+    """Carrega tipos do dicionário e mapeamentos ativos para o builder."""
+    with get_connection() as connection:
+        attributes = {
+            row["caminho"]: {"tipo": row["tipo"], "em_array": bool(row["em_array"])}
+            for row in connection.execute("SELECT caminho, tipo, em_array FROM api_atributos WHERE ativo = 1")
+        }
+        mappings = {row["alias_sql"]: row["caminho_api"] for row in connection.execute("SELECT alias_sql, caminho_api FROM de_para WHERE ativo = 1")}
+    return attributes, mappings
+
+
+@app.post("/api/oracle/executar")
+async def oracle_execute(payload: OracleExecutionInput) -> dict[str, object]:
+    """Executa SQL validado no Oracle e retorna previews dos payloads montados."""
+    query = payload.conteudo
+    if payload.sql_versao_id is not None:
+        version = get_version(payload.sql_versao_id)
+        if not version:
+            return JSONResponse(status_code=404, content={"erro": "Versão não encontrada", "detalhe": str(payload.sql_versao_id)})
+        query = str(version["conteudo"])
+    if not query or not query.strip():
+        return JSONResponse(status_code=400, content={"erro": "SQL ausente", "detalhe": "Informe uma versão ou o texto da query."})
+    validation = validate_query(query)
+    if not validation["pode_executar"]:
+        return JSONResponse(status_code=422, content={"erro": "Aliases desconhecidos", "detalhe": "Resolva todos os aliases antes de executar.", "validacao": validation})
+    try:
+        columns, rows = execute_query(query)
+    except OracleNotConfiguredError as error:
+        return JSONResponse(status_code=503, content={"erro": "Oracle não configurado", "detalhe": str(error)})
+    except UnsafeQueryError as error:
+        return JSONResponse(status_code=400, content={"erro": "SQL não permitido", "detalhe": str(error)})
+    except Exception as error:
+        return JSONResponse(status_code=503, content={"erro": "Falha ao executar no Oracle", "detalhe": str(error)})
+    attributes, mappings = _payload_context()
+    return build_payloads(columns, rows, attributes, mappings, settings.max_notas)

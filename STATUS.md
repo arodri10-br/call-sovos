@@ -7,7 +7,7 @@
 | 01 | Fundação: estrutura, configuração, SQLite e casca da UI | **Concluído** | 06/08/2026 |
 | 02 | Dicionário da API e parser do OpenAPI | **Concluído** | 06/08/2026 |
 | 03 | Editor SQL, versões e validação De/Para | **Concluído** | 07/08/2026 |
-| 04 | Execução Oracle e montagem do payload | Pendente | — |
+| 04 | Execução Oracle e montagem do payload | **Concluído** | 07/08/2026 |
 | 05 | Envio à TaxWeb e fallback manual | Pendente | — |
 | 06 | Histórico, grid, modal e download | Pendente | — |
 | 07 | Diff entre testes, calibração e polimento | Pendente | — |
@@ -33,3 +33,10 @@
 - Validação implementa estados ok, mapeado e desconhecido, com sugestões por similaridade.
 - CRUD e importação/exportação idempotente do cadastro De/Para implementados.
 - Validados: `python -m pytest -q` (6 testes), `ruff check .` e endpoints HTTP de versões, validação e De/Para.
+
+## Observações do Bloco 04
+
+- Cliente Oracle thin implementado com guard-rails para SELECT/WITH, timeout de conexão e execução, além de ping seguro.
+- Builder independente do Oracle agrupa notas, monta objetos aninhados, itens, coerções, dados brutos e avisos de truncamento.
+- Aba Execução exibe status da conexão, preview dos payloads, dados brutos e botão de envio desabilitado até o Bloco 05.
+- Validados: `python -m pytest -q` (10 testes), `ruff check .`, ping Oracle real e execução somente leitura da query de referência atual (1 payload gerado).
