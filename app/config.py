@@ -27,11 +27,24 @@ class Settings:
     max_notas: int
     porta: int
     arquivos_dir: Path
+    taxreform_client_id: str | None = None
+    taxreform_client_secret: str | None = None
+    taxweb_token_url: str | None = None
 
     @property
     def oracle_configured(self) -> bool:
         """Indica se todos os dados necessários à conexão Oracle existem."""
         return all((self.oracle_user, self.oracle_password, self.oracle_host, self.oracle_port, self.oracle_dbname))
+
+    @property
+    def taxweb_auth_configured(self) -> bool:
+        """Indica se há token manual ou credenciais OAuth2 para envio."""
+        return bool(self.taxreform_token or (self.taxreform_client_id and self.taxreform_client_secret))
+
+    @property
+    def resolved_taxweb_token_url(self) -> str:
+        """Retorna a URL OAuth configurada ou a URL padrão da TaxWeb."""
+        return self.taxweb_token_url or f"{self.taxweb_base_url.rstrip('/')}/oauth2/token"
 
     @property
     def configured(self) -> dict[str, bool]:
@@ -43,6 +56,9 @@ class Settings:
             "ORACLE_PORT": self.oracle_port is not None,
             "ORACLE_DBNAME": bool(self.oracle_dbname),
             "TAXREFORM_TOKEN": bool(self.taxreform_token),
+            "TAXREFORM_CLIENT_ID": bool(self.taxreform_client_id),
+            "TAXREFORM_CLIENT_SECRET": bool(self.taxreform_client_secret),
+            "TAXWEB_TOKEN_URL": bool(self.resolved_taxweb_token_url and self.taxweb_base_url),
             "TAXWEB_BASE_URL": bool(self.taxweb_base_url),
             "MAX_NOTAS": self.max_notas > 0,
             "PORTA": self.porta > 0,
@@ -88,7 +104,10 @@ def load_settings() -> Settings:
     oracle_port = _optional_positive_int("ORACLE_PORT")
     oracle_dbname = os.getenv("ORACLE_DBNAME") or None
     token = os.getenv("TAXREFORM_TOKEN") or None
+    client_id = os.getenv("TAXREFORM_CLIENT_ID") or None
+    client_secret = os.getenv("TAXREFORM_CLIENT_SECRET") or None
     base_url = os.getenv("TAXWEB_BASE_URL", "").strip()
+    token_url = os.getenv("TAXWEB_TOKEN_URL") or None
     arquivos_dir = Path(os.getenv("ARQUIVOS_DIR", "./arquivos"))
     if not arquivos_dir.is_absolute():
         arquivos_dir = ROOT_DIR / arquivos_dir
@@ -104,13 +123,18 @@ def load_settings() -> Settings:
         max_notas=_positive_int("MAX_NOTAS", 10),
         porta=_positive_int("PORTA", 8000),
         arquivos_dir=arquivos_dir,
+        taxreform_client_id=client_id,
+        taxreform_client_secret=client_secret,
+        taxweb_token_url=token_url,
     )
     for name, configured in settings.configured.items():
-        if not configured and name not in {"ORACLE_USER", "ORACLE_PASSWORD", "ORACLE_HOST", "ORACLE_PORT", "ORACLE_DBNAME"}:
+        if not configured and name not in {"ORACLE_USER", "ORACLE_PASSWORD", "ORACLE_HOST", "ORACLE_PORT", "ORACLE_DBNAME", "TAXREFORM_TOKEN", "TAXREFORM_CLIENT_ID", "TAXREFORM_CLIENT_SECRET", "TAXWEB_TOKEN_URL"}:
             LOGGER.warning("Variável de configuração ausente ou inválida: %s", name)
     missing_oracle = [name for name in ("ORACLE_USER", "ORACLE_PASSWORD", "ORACLE_HOST", "ORACLE_PORT", "ORACLE_DBNAME") if not settings.configured[name]]
     if missing_oracle:
         LOGGER.warning("Configuração Oracle incompleta (%s): execução Oracle desabilitada.", ", ".join(missing_oracle))
+    if not settings.taxweb_auth_configured:
+        LOGGER.warning("TaxWeb sem autenticação: configure OAuth2 ou TAXREFORM_TOKEN para override manual.")
     return settings
 
 

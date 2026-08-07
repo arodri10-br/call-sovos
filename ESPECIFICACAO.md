@@ -54,7 +54,10 @@ callSovos/
 | `ORACLE_HOST` | `oracle.exemplo.local` | Host do banco Oracle. |
 | `ORACLE_PORT` | `1521` | Porta do listener Oracle. |
 | `ORACLE_DBNAME` | `ORCL` | Nome do serviço/banco Oracle. |
-| `TAXREFORM_TOKEN` | `eyJ...` | Bearer token TaxWeb (mesma variável já usada pelo `set_token.ps1` do usuário). |
+| `TAXREFORM_CLIENT_ID` | `cliente_taxweb` | Client ID OAuth2 para obtenção automática do token. |
+| `TAXREFORM_CLIENT_SECRET` | — | Client secret OAuth2. Nunca logar ou expor. |
+| `TAXWEB_TOKEN_URL` | `https://CLIENTE.taxweb.com.br/taxgateway/webapi/taxrules/oauth2/token` | Opcional; padrão `{TAXWEB_BASE_URL}/oauth2/token`. |
+| `TAXREFORM_TOKEN` | `eyJ...` | Opcional: override manual para debug; quando preenchido, ignora OAuth2. |
 | `TAXWEB_BASE_URL` | `https://CLIENTE.taxweb.com.br/taxgateway/webapi/taxrules` | Base da API. |
 | `MAX_NOTAS` | `10` | Limite de notas fiscais por execução de query (padrão 10). |
 | `PORTA` | `8000` | Porta do Uvicorn. |
@@ -156,7 +159,7 @@ Payload e response completos ficam em **arquivos** (`arquivos/payload_<id>.json`
 
 ## 8. Envio e fallback manual
 
-- `POST /api/testes/enviar` recebe `{payloads: [...], origem, sql_versao_id?}`. Para cada payload: grava `payload_<id>.json`, chama a TaxWeb com `Authorization: Bearer` + `Accept/Content-Type: application/json`, timeout 60s, grava `response_<id>.json`, mede duração, registra em `testes`. Envio sequencial (sem paralelismo) — são no máx. 10.
+- `POST /api/testes/enviar` recebe `{payloads: [...], origem, sql_versao_id?}`. Antes do envio, o backend obtém Bearer token via OAuth2 `client_credentials` (cache em memória; renovação 60s antes da expiração). `TAXREFORM_TOKEN` opcional substitui OAuth2 para debug. Para cada payload: grava `payload_<id>.json`, chama a TaxWeb com `Authorization: Bearer` + `Accept/Content-Type: application/json`, timeout 60s, grava `response_<id>.json`, mede duração, registra em `testes`. Um HTTP 401 invalida o cache e dispara uma única repetição. Envio sequencial (sem paralelismo) — são no máx. 10.
 - **Fallback manual**: aba "Payload manual" com editor JSON (CodeMirror, modo JSON) pré-carregado com `referencia/payload_exemplo.json`; valida JSON e tipos contra o dicionário antes de enviar; grava com `origem='manual'`.
 - Falha de rede/timeout: registrar teste com `http_status=null`, `classificacao='erro'`, mensagem no response_arquivo `{"erro_local": "..."}`.
 

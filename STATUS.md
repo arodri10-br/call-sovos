@@ -11,6 +11,7 @@
 | 05 | Envio à TaxWeb e fallback manual | **Concluído** | 07/08/2026 |
 | 06 | Histórico, grid, modal e download | **Concluído** | 07/08/2026 |
 | 07 | Diff entre testes, calibração e polimento | Em calibração | 07/08/2026 |
+| 08 | Autenticação OAuth2 client_credentials | **Concluído** | 07/08/2026 |
 
 ## Observações do Bloco 01
 
@@ -62,3 +63,10 @@
 - README final e `.env.exemplo` revisados.
 - A classificação mantém as regras baseline documentadas; aguarda exemplos reais sanitizados de sucesso e erro funcional para calibração final.
 - Validados: `python -m pytest -q` (18 testes, 1 integração pulada), `ruff check .` e rotas finais.
+
+## Observações do Bloco 08
+
+- OAuth2 client_credentials com cache em memória, lock de concorrência, margem de expiração e override manual opcional implementado.
+- Um HTTP 401 do calctaxes invalida o cache e faz uma única nova tentativa com token renovado.
+- Status e botão de renovação exibem apenas estado seguro da autenticação, sem expor token ou segredo.
+- Validados: `python -m pytest -q` (23 testes, 1 integração pulada), `ruff check .` e renovação OAuth2 real sem envio de payload.

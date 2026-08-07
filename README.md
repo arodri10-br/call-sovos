@@ -41,7 +41,10 @@ Abra **http://localhost:8000** no Chrome.
 | `ORACLE_HOST` | `db.exemplo.local` | Host do banco Oracle. |
 | `ORACLE_PORT` | `1521` | Porta do listener Oracle. |
 | `ORACLE_DBNAME` | `ORCL` | Nome do serviço/banco Oracle. |
-| `TAXREFORM_TOKEN` | `eyJ...` | Bearer token da TaxWeb (mesmo do `set_token.ps1`). |
+| `TAXREFORM_CLIENT_ID` | `cliente_taxweb` | Client ID OAuth2. Obrigatório para envio automático. |
+| `TAXREFORM_CLIENT_SECRET` | — | Client secret OAuth2. Nunca versione este valor. |
+| `TAXWEB_TOKEN_URL` | `https://.../oauth2/token` | Opcional; por padrão usa `{TAXWEB_BASE_URL}/oauth2/token`. |
+| `TAXREFORM_TOKEN` | `eyJ...` | Opcional: override manual para debug; ignora OAuth2 quando preenchido. |
 | `TAXWEB_BASE_URL` | `https://CLIENTE.taxweb.com.br/taxgateway/webapi/taxrules` | Base da API. |
 | `MAX_NOTAS` | `10` | Limite de notas fiscais por execução de query. |
 | `PORTA` | `8000` | Porta do servidor local. |
@@ -96,8 +99,8 @@ python -m pytest -m integracao   # exigem Oracle/TaxWeb reais (pulados por padr�
 ## Troubleshooting
 
 - **Erro de conexão Oracle**: confira VPN, usuário, senha, host, porta e nome do serviço Oracle.
-- **HTTP 401 da TaxWeb**: token expirado — gere um novo e atualize `TAXREFORM_TOKEN` (reinicie o servidor).
+- **HTTP 401 da TaxWeb**: confira `TAXREFORM_CLIENT_ID` e `TAXREFORM_CLIENT_SECRET`. O aplicativo renova o token automaticamente e tenta o envio uma vez mais.
 - **"Oracle não configurado"**: alguma variável `ORACLE_*` está ausente no `.env`; use a aba Payload manual enquanto isso.
 - **Alias amarelo no validador**: o nome não existe no schema DocFiscal — aceite uma sugestão (grava no De/Para) ou corrija a query.
-- **Envio desabilitado**: configure `TAXREFORM_TOKEN` e `TAXWEB_BASE_URL`; o indicador no topo mostra o estado de Oracle, TaxWeb e token.
+- **Envio desabilitado**: configure `TAXREFORM_CLIENT_ID` e `TAXREFORM_CLIENT_SECRET` (ou o override `TAXREFORM_TOKEN`), além de `TAXWEB_BASE_URL`; o indicador no topo mostra Oracle, TaxWeb e OAuth.
 - **Oracle thin**: não instale Oracle Client. Verifique VPN, host, porta e `ORACLE_DBNAME`; a dependência `oracledb` é instalada com `pip install -r requirements.txt`.

@@ -22,6 +22,7 @@ from app.servicos.payload_builder import build_payloads
 from app.servicos.payload_validation import validate_payload_types
 from app.servicos.testes import build_zip, get_file_path, get_test_detail, list_tests, send_and_record, update_test
 from app.config import ROOT_DIR
+from app.servicos.taxweb_auth import TaxWebAuthError, auth_service
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -68,8 +69,8 @@ async def status() -> dict[str, object]:
         "dicionario": dictionary_meta(),
         "servicos": {
             "oracle": settings.oracle_configured,
-            "taxweb": bool(settings.taxweb_base_url),
-            "token_taxweb": bool(settings.taxreform_token),
+            "taxweb": bool(settings.taxweb_base_url and settings.taxweb_auth_configured),
+            "autenticacao": auth_service.status(),
         },
     }
 
@@ -303,8 +304,8 @@ async def manual_payload_validate(payload: ManualPayloadInput) -> dict[str, obje
 @app.post("/api/testes/enviar")
 async def tests_send(payload: SendTestsInput) -> dict[str, object]:
     """Envia payloads sequencialmente e persiste os requests e responses."""
-    if not settings.taxreform_token or not settings.taxweb_base_url:
-        return JSONResponse(status_code=503, content={"erro": "TaxWeb não configurada", "detalhe": "Configure TAXREFORM_TOKEN e TAXWEB_BASE_URL para enviar."})
+    if not settings.taxweb_auth_configured or not settings.taxweb_base_url:
+        return JSONResponse(status_code=503, content={"erro": "TaxWeb não configurada", "detalhe": "Configure OAuth2 ou TAXREFORM_TOKEN e TAXWEB_BASE_URL para enviar."})
     if not payload.payloads:
         return JSONResponse(status_code=400, content={"erro": "Nenhum payload selecionado", "detalhe": "Selecione ao menos um payload para enviar."})
     records = [
@@ -373,8 +374,8 @@ async def compare_tests(test_id: int, other_id: int) -> dict[str, object]:
 @app.post("/api/testes/{test_id}/reexecutar")
 async def rerun_test(test_id: int) -> dict[str, object]:
     """Reenvia o mesmo payload mantendo a ligação com o teste original."""
-    if not settings.taxreform_token or not settings.taxweb_base_url:
-        return JSONResponse(status_code=503, content={"erro": "TaxWeb não configurada", "detalhe": "Configure TAXREFORM_TOKEN e TAXWEB_BASE_URL para reexecutar."})
+    if not settings.taxweb_auth_configured or not settings.taxweb_base_url:
+        return JSONResponse(status_code=503, content={"erro": "TaxWeb não configurada", "detalhe": "Configure OAuth2 ou TAXREFORM_TOKEN e TAXWEB_BASE_URL para reexecutar."})
     original = get_test_detail(test_id)
     if not original or not isinstance(original.get("payload"), dict):
         return JSONResponse(status_code=404, content={"erro": "Teste ou payload não encontrado", "detalhe": str(test_id)})
@@ -387,3 +388,13 @@ async def rerun_test(test_id: int) -> dict[str, object]:
         observation=f"Reexecução do teste #{test_id}.",
     )
     return {"teste": record}
+
+
+@app.post("/api/taxweb/token/renovar")
+async def taxweb_token_refresh() -> dict[str, object]:
+    """Força a obtenção de um novo token OAuth2 sem retornar o segredo."""
+    try:
+        auth_service.obter_token(force=True)
+    except TaxWebAuthError as error:
+        return JSONResponse(status_code=503, content={"erro": "autenticacao", "detalhe": str(error)})
+    return auth_service.status()
