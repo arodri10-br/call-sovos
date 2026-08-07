@@ -11,6 +11,14 @@ h1, h2, p { margin-top: 0; } h1 { margin-bottom: 0; font-size: 30px; } h2 { font
 .panel { display: none; padding: 30px 4px; } .panel.active { display: block; }
 .panel p { color: var(--text-muted); font-size: 14px; }
 .placeholder, .status-card { background: color-mix(in srgb, var(--surface) 85%, transparent); border: 1px solid var(--surface-soft); border-radius: var(--radius); padding: 22px; }
+.sql-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 390px); gap: 24px; }
+.dictionary { background: var(--surface); border: 1px solid var(--surface-soft); border-radius: var(--radius); padding: 18px; min-height: 480px; }
+.dictionary-heading { display: flex; justify-content: space-between; margin-bottom: 14px; } .dictionary h2 { margin-bottom: 4px; font-size: 16px; }
+.muted { color: var(--text-muted); font-size: 11px; } .dictionary input { width: 100%; border: 1px solid var(--surface-soft); border-radius: 6px; background: var(--navy-900); color: var(--text); padding: 10px; font: inherit; font-size: 12px; }
+.dictionary-tree { margin-top: 14px; max-height: 570px; overflow: auto; font-size: 12px; } .dictionary-tree details { margin-left: 10px; } .dictionary-tree summary { color: var(--accent); cursor: pointer; padding: 4px 0; }
+.dictionary-leaf { border-bottom: 1px solid color-mix(in srgb, var(--surface-soft) 60%, transparent); padding: 6px 2px; } .dictionary-leaf small { color: var(--warning); margin-left: 5px; }
+.action-button { border: 1px solid var(--accent-strong); border-radius: 6px; background: var(--surface); color: var(--text); cursor: pointer; margin-top: 14px; padding: 10px 14px; font: inherit; font-size: 12px; } .action-button:hover { background: var(--surface-soft); }
 .status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
 .status-item { background: var(--surface-soft); border-radius: 8px; padding: 14px; font-size: 13px; } .status-item strong { display: block; margin-top: 6px; }
 .ok { color: var(--success); } .no { color: var(--warning); }
+@media (max-width: 780px) { .sql-layout { grid-template-columns: 1fr; } }

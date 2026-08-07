@@ -5,12 +5,13 @@ from __future__ import annotations
 import logging
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Query, Request
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.db import get_connection, migrate, table_counts
+from app.servicos.dicionario import dictionary_meta, search_attributes, sync_dictionary
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
 
@@ -20,6 +21,7 @@ async def lifespan(_: FastAPI):
     """Inicializa o banco e a pasta de artefatos."""
     settings.arquivos_dir.mkdir(parents=True, exist_ok=True)
     migrate()
+    sync_dictionary()
     yield
 
 
@@ -52,4 +54,18 @@ async def status() -> dict[str, object]:
         "variaveis_configuradas": settings.configured,
         "banco_ok": database_ok,
         "contagem_registros": counts,
+        "dicionario": dictionary_meta(),
     }
+
+
+@app.get("/api/dicionario")
+async def dictionary(filter_text: str = Query(default="", alias="filtro", max_length=200)) -> dict[str, object]:
+    """Busca caminhos ativos do dicionário DocFiscal."""
+    attributes = search_attributes(filter_text)
+    return {"atributos": attributes, "total": len(attributes), "filtro": filter_text}
+
+
+@app.post("/api/dicionario/sync")
+async def dictionary_sync() -> dict[str, object]:
+    """Força a releitura e sincronização do spec OpenAPI."""
+    return sync_dictionary(force=True)
