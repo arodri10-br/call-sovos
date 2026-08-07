@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>callSovos</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/app.css">
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar"><div><span class="eyebrow">REFORMA TRIBUTÁRIA</span><h1>callSovos</h1></div><span class="status-dot">● local</span></header>
+    <nav class="tabs" aria-label="Áreas da aplicação">
+      <button class="tab active" data-tab="sql">SQL</button><button class="tab" data-tab="execucao">Execução</button><button class="tab" data-tab="manual">Payload manual</button><button class="tab" data-tab="historico">Histórico</button><button class="tab" data-tab="depara">De/Para</button><button class="tab" data-tab="configuracao">Configuração</button>
+    </nav>
+    <section id="sql" class="panel active"><h2>SQL</h2><p>Editor e validação de aliases serão habilitados nos próximos blocos.</p><div class="placeholder">Aguardando configuração do dicionário da API.</div></section>
+    <section id="execucao" class="panel"><h2>Execução</h2><p>Pré-visualização dos payloads Oracle aparecerá aqui.</p></section>
+    <section id="manual" class="panel"><h2>Payload manual</h2><p>O envio manual será implementado nos próximos blocos.</p></section>
+    <section id="historico" class="panel"><h2>Histórico</h2><p>Os testes executados serão listados aqui.</p></section>
+    <section id="depara" class="panel"><h2>De/Para</h2><p>Mapeamentos de aliases serão gerenciados aqui.</p></section>
+    <section id="configuracao" class="panel"><h2>Configuração</h2><div id="config-status" class="status-card"><p>Carregando status…</p></div></section>
+  </main>
+  <script src="/static/js/app.js"></script>
+</body>
+</html>

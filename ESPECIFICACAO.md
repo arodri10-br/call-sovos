@@ -49,14 +49,18 @@ callSovos/
 
 | Variável | Exemplo | Uso |
 |---|---|---|
-| `ORACLE_CONN` | `user/pass@db_name` | Conexão JDE. Formato `usuario/senha@dsn`; o `dsn` pode ser TNS alias ou `host:porta/service`. Parsear e conectar em thin mode. |
+| `ORACLE_USER` | `usuario_jde` | Usuário da conexão JDE. |
+| `ORACLE_PASSWORD` | — | Senha da conexão JDE. Nunca logar ou expor. |
+| `ORACLE_HOST` | `oracle.exemplo.local` | Host do banco Oracle. |
+| `ORACLE_PORT` | `1521` | Porta do listener Oracle. |
+| `ORACLE_DBNAME` | `ORCL` | Nome do serviço/banco Oracle. |
 | `TAXREFORM_TOKEN` | `eyJ...` | Bearer token TaxWeb (mesma variável já usada pelo `set_token.ps1` do usuário). |
 | `TAXWEB_BASE_URL` | `https://CLIENTE.taxweb.com.br/taxgateway/webapi/taxrules` | Base da API. |
 | `MAX_NOTAS` | `10` | Limite de notas fiscais por execução de query (padrão 10). |
 | `PORTA` | `8000` | Porta do Uvicorn. |
 | `ARQUIVOS_DIR` | `./arquivos` | Onde gravar payloads/responses. |
 
-`config.py` valida na inicialização e loga (sem expor senha/token) o que está ausente. Ausência de `ORACLE_CONN` **não impede** subir a aplicação — apenas desabilita a execução Oracle (fallback manual continua funcionando).
+`config.py` valida na inicialização e loga (sem expor senha/token) o que está ausente. Ausência de qualquer variável Oracle **não impede** subir a aplicação — apenas desabilita a execução Oracle (fallback manual continua funcionando).
 
 ## 4. Banco de dados (SQLite)
 
@@ -142,7 +146,7 @@ Payload e response completos ficam em **arquivos** (`arquivos/payload_<id>.json`
 
 ## 7. Execução Oracle → Payload
 
-- `python-oracledb` thin mode. `ORACLE_CONN` no formato `user/pass@dsn`. Timeout de conexão 10s, de execução 120s. Conexão aberta por execução (sem pool).
+- `python-oracledb` thin mode, usando `ORACLE_USER`, `ORACLE_PASSWORD`, `ORACLE_HOST`, `ORACLE_PORT` e `ORACLE_DBNAME`. Timeout de conexão 10s, de execução 120s. Conexão aberta por execução (sem pool).
 - Guard-rails: rejeitar query com `;` interno (múltiplos statements) e comandos não-SELECT/WITH.
 - **Limite de notas**: após executar, agrupar linhas pela chave da NF — colunas `SLBNNF, SLBSER, SLDCT, SLN001` (devem existir no SELECT; se ausentes, tratar o resultado inteiro como uma nota única e avisar). Se nº de notas > `MAX_NOTAS`, truncar para as primeiras `MAX_NOTAS` e avisar na UI quantas ficaram de fora.
 - **Unflatten**: para cada nota, campos escalares (`emitente.*`, `destinatario.*`, raiz) saem da primeira linha do grupo; caminhos com `em_array=1` (ex.: `itensDocFiscal.*`) geram um elemento de array **por linha**, com `cdItemDocFiscal` sequencial (1..n) se não vier da query. Montar objeto aninhado por split em `.`.

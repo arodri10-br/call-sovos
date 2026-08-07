@@ -37,7 +37,10 @@ Abra **http://localhost:8000** no Chrome.
 
 | Variável | Exemplo | Descrição |
 |---|---|---|
-| `ORACLE_CONN` | `user/pass@db_name` | Conexão JDE (thin mode). Opcional — sem ela, só o modo payload manual funciona. |
+| `ORACLE_USER` / `ORACLE_PASSWORD` | — | Credenciais da conexão JDE. Nunca versione valores preenchidos. |
+| `ORACLE_HOST` | `db.exemplo.local` | Host do banco Oracle. |
+| `ORACLE_PORT` | `1521` | Porta do listener Oracle. |
+| `ORACLE_DBNAME` | `ORCL` | Nome do serviço/banco Oracle. |
 | `TAXREFORM_TOKEN` | `eyJ...` | Bearer token da TaxWeb (mesmo do `set_token.ps1`). |
 | `TAXWEB_BASE_URL` | `https://CLIENTE.taxweb.com.br/taxgateway/webapi/taxrules` | Base da API. |
 | `MAX_NOTAS` | `10` | Limite de notas fiscais por execução de query. |
@@ -92,7 +95,7 @@ python -m pytest -m integracao   # exigem Oracle/TaxWeb reais (pulados por padr�
 
 ## Troubleshooting
 
-- **Erro de conexão Oracle**: confira VPN, formato do `ORACLE_CONN` (`usuario/senha@dsn`) e se o DSN resolve (TNS alias ou `host:porta/service`).
+- **Erro de conexão Oracle**: confira VPN, usuário, senha, host, porta e nome do serviço Oracle.
 - **HTTP 401 da TaxWeb**: token expirado — gere um novo e atualize `TAXREFORM_TOKEN` (reinicie o servidor).
-- **"Oracle não configurado"**: `ORACLE_CONN` ausente no `.env`; use a aba Payload manual enquanto isso.
+- **"Oracle não configurado"**: alguma variável `ORACLE_*` está ausente no `.env`; use a aba Payload manual enquanto isso.
 - **Alias amarelo no validador**: o nome não existe no schema DocFiscal — aceite uma sugestão (grava no De/Para) ou corrija a query.

@@ -1,0 +1,15 @@
+:root {
+  --navy-950: #07111f;
+  --navy-900: #0b1b2e;
+  --navy-800: #102841;
+  --surface: #122d49;
+  --surface-soft: #183957;
+  --text: #ecf5ff;
+  --text-muted: #9bb2c9;
+  --accent: #69c7dc;
+  --accent-strong: #35a9c4;
+  --success: #62d6a4;
+  --error: #ff7d89;
+  --warning: #f4c96b;
+  --radius: 10px;
+}
