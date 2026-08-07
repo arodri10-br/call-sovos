@@ -58,6 +58,12 @@ def test_mode_off_e_no_proxy_ignoram_proxy() -> None:
     assert resolver_proxy("http://127.0.0.1:8000", config) is None
 
 
+def test_normaliza_formato_host_esquema_porta_do_proxy_corporativo() -> None:
+    config = proxy_settings(proxy_url="web.prod.proxy.cargill.com://4200", proxy_user="andre", proxy_pass="segredo")
+    proxy = resolver_proxy("https://taxweb.empresa.test", config)
+    assert proxy and proxy["proxy"] == "http://andre:segredo@web.prod.proxy.cargill.com:4200"
+
+
 def test_pac_e_tls_desativado_sao_reportados_sem_credenciais(caplog) -> None:
     config = proxy_settings(tls_verify=False, proxy_url="http://usuario:senha@proxy:8080")
     with caplog.at_level(logging.WARNING):

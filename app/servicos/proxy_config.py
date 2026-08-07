@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import re
 import socket
 import time
 from typing import Any, Callable
@@ -34,6 +35,27 @@ def _with_credentials(proxy_url: str, proxy_user: str | None, proxy_pass: str | 
     password = quote(proxy_pass or "", safe="")
     username = quote(proxy_user, safe="")
     return urlunsplit((parsed.scheme, f"{username}:{password}@{parsed.netloc}", parsed.path, parsed.query, parsed.fragment))
+
+
+def _normalize_proxy_url(value: str) -> str | None:
+    """Normaliza formatos do Windows para a URL HTTP aceita pelo httpx."""
+    proxy_url = value.strip()
+    reversed_url = re.fullmatch(r"(?P<host>[^/:]+)://(?P<port>\d+)", proxy_url)
+    if reversed_url:
+        proxy_url = f"http://{reversed_url.group('host')}:{reversed_url.group('port')}"
+    elif "://" not in proxy_url:
+        proxy_url = f"http://{proxy_url}"
+    parsed = urlsplit(proxy_url)
+    if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+        LOGGER.warning("URL de proxy inválida; conexão direta será usada.")
+        return None
+    try:
+        port = parsed.port
+    except ValueError:
+        LOGGER.warning("Porta de proxy inválida; conexão direta será usada.")
+        return None
+    netloc = parsed.hostname + (f":{port}" if port else "")
+    return urlunsplit((parsed.scheme, netloc, "", "", ""))
 
 
 def mask_proxy(proxy_url: str | None) -> str | None:
@@ -97,6 +119,9 @@ def resolver_proxy(
                     mechanism = "pac" if proxy_url else None
                 except Exception as error:  # pragma: no cover - biblioteca/arquivo externo
                     LOGGER.warning("Não foi possível resolver PAC corporativo; seguindo sem proxy: %s", error)
+    if not proxy_url:
+        return None
+    proxy_url = _normalize_proxy_url(proxy_url)
     if not proxy_url:
         return None
     proxy_url = _with_credentials(proxy_url, settings_value.proxy_user, settings_value.proxy_pass)
